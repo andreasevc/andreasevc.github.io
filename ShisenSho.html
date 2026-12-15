@@ -38,9 +38,11 @@ main{flex:1;display:grid;place-items:center;padding:4px 12px}
 .t{position:absolute;padding:0;border:0;background:var(--face);border-radius:calc(var(--w)*.16);box-shadow:0 var(--d) 0 var(--edge),0 calc(var(--d) + 1.5px) 0 var(--edge2),0 calc(var(--d)*3) calc(var(--d)*3.5) rgba(2,8,25,.45);transition:transform .16s cubic-bezier(.3,1.6,.5,1),box-shadow .16s,filter .25s,opacity .25s}
 .t.fall{transition:top .34s cubic-bezier(.5,0,.6,1.25),transform .16s,box-shadow .16s}
 .t svg{display:block;width:100%;height:100%;pointer-events:none}
+.t{-webkit-touch-callout:none}
+.t.same{z-index:2;box-shadow:0 0 0 4px #ffc94d,0 var(--d) 0 var(--edge),0 calc(var(--d)*3) calc(var(--d)*3.5) rgba(2,8,25,.45)}
 .t.sel{transform:translateY(calc(var(--d)*-1.4)) scale(1.04);box-shadow:0 0 0 4px var(--coral),0 var(--d) 0 var(--edge),0 calc(var(--d)*5) calc(var(--d)*5) rgba(2,8,25,.55);z-index:2}
 .t.hint{animation:hint 1s ease-in-out infinite;z-index:2}
-#board.hinting .t:not(.hint){filter:brightness(.4) saturate(.5);opacity:.55}
+#board.hinting .t:not(.hint):not(.same){filter:brightness(.4) saturate(.5);opacity:.55}
 .t.no{animation:no .32s}
 .t.out{animation:out .38s forwards;pointer-events:none;z-index:3}
 #path{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:visible}
@@ -113,7 +115,8 @@ const T={
   tip:'Tap two matching tiles. They go away if a line with no more than two bends can join them without crossing other tiles.',
   stuck:'No moves left. Tap Shuffle to mix the tiles and keep playing.',noPath:'Those two match, but the way between them is blocked.',
   sizes:{s:'Small board',m:'Medium board',l:'Full board'},tiles:'tiles',how:'How to play',
-  howX:' Tiles above a removed tile fall down into the gap. Hint shows a pair you can take. Undo puts your last pair back.',
+  howX:' Tiles above a removed tile fall down into the gap. Hold a tile, or tap it twice, to see all tiles like it. Hint shows a pair you can take. Undo puts your last pair back.',
+  same:n=>n===1?'This is the last tile of its kind on the board.':`There are ${n} tiles like this on the board.`,
   home:'To keep the game on the iPad home screen, open this page in Safari, tap Share, then Add to Home Screen.',
   close:'Keep playing',win:'Well done!',winText:'You cleared every tile. Pick a board to play again.',
   suits:['circles','bamboo','characters'],honors:['East wind','South wind','West wind','North wind','Red dragon','Green dragon','White dragon'],board:'Board',turnH:'Turn the iPad sideways',turnT:'This game is made for a wide screen. On a computer, make the window wider.'},
@@ -121,7 +124,8 @@ const T={
   tip:'Ťuknite na dva rovnaké kamene. Zmiznú, ak ich spojí čiara s najviac dvoma zalomeniami, ktorá neprejde cez iné kamene.',
   stuck:'Už nie je žiadny ťah. Ťuknite na Zamiešať a hrajte ďalej.',noPath:'Kamene sú rovnaké, ale cesta medzi nimi je zablokovaná.',
   sizes:{s:'Malá hra',m:'Stredná hra',l:'Celá hra'},tiles:'kameňov',how:'Ako hrať',
-  howX:' Kamene nad odstráneným kameňom spadnú dole do medzery. Rada ukáže pár, ktorý môžete vziať. Späť vráti posledný pár.',
+  howX:' Kamene nad odstráneným kameňom spadnú dole do medzery. Podržte prst na kameni alebo naň ťuknite dvakrát a ukážu sa všetky rovnaké kamene. Rada ukáže pár, ktorý môžete vziať. Späť vráti posledný pár.',
+  same:n=>n===1?'Toto je posledný kameň tohto druhu.':`Na ploche sú ${n} rovnaké kamene.`,
   home:'Ak chcete mať hru na ploche iPadu, otvorte túto stránku v Safari, ťuknite na Zdieľať a potom na Pridať na plochu.',
   close:'Hrať ďalej',win:'Výborne!',winText:'Odstránili ste všetky kamene. Vyberte si hru a hrajte znova.',
   suits:['kruhy','bambus','znaky'],honors:['Východný vietor','Južný vietor','Západný vietor','Severný vietor','Červený drak','Zelený drak','Biely drak'],board:'Hracia plocha',turnH:'Otočte iPad na šírku',turnT:'Táto hra je pre široký displej. Na počítači roztiahnite okno do šírky.'}
@@ -183,7 +187,7 @@ const face=k=>k<9?dots(k+1):k<18?bamboo(k-8):k<27?chars(k-17):honor(k-27);
 $('#defs').innerHTML=[...Array(34)].map((_,k)=>`<symbol id="k${k}" viewBox="0 0 60 76">${face(k)}</symbol>`).join('');
 
 /* ---------- state ---------- */
-let lang='sk',S=null,sel=-1,hintPair=null,R,C,W,H;
+let lang='sk',S=null,sel=-1,hintPair=null,same=-1,R,C,W,H;
 try{const l=localStorage.getItem('shisen-lang2');if(T[l])lang=l}catch(e){}
 const t=()=>T[lang];
 const save=()=>{try{localStorage.setItem('shisen1',JSON.stringify(S))}catch(e){}};
@@ -252,7 +256,7 @@ function newGame(size){
  const n=R*C/4,ks=shuffleArr([...Array(34).keys()]).slice(0,n);
  const kinds=ks.flatMap(k=>[k,k,k,k]),cells=[];
  for(let r=1;r<=R;r++)for(let c=1;c<=C;c++)cells.push(r*W+c);
- S.g=deal(cells,kinds);sel=-1;hintPair=null;save();render();
+ S.g=deal(cells,kinds);sel=-1;hintPair=null;same=-1;save();render();
 }
 
 /* ---------- layout & render ---------- */
@@ -285,11 +289,11 @@ function render(){
  S.g.forEach((k,i)=>{
   if(k<0)return;
   const x=pos(i/W|0,i%W)[0];
-  const cls='t'+(i===sel?' sel':'')+(hintPair&&hintPair.includes(i)?' hint':'');
+  const cls='t'+(i===sel?' sel':'')+(hintPair&&hintPair.includes(i)?' hint':'')+(k===same?' same':'');
   h+=`<button class="${cls}" data-i="${i}" style="left:${x-fw/2}px;top:${topOf(i)}px;width:${fw}px;height:${fh}px" aria-label="${nameOf(k)}" aria-pressed="${i===sel}"><svg viewBox="0 0 60 76"><use href="#k${k}"/></svg></button>`;
  });
  board.innerHTML=h+`<svg id="path" width="${L.w}" height="${L.h}"></svg>`;
- board.classList.toggle('hinting',!!hintPair);
+ board.classList.toggle('hinting',!!hintPair||same>=0);
  status();
 }
 function status(){
@@ -297,7 +301,7 @@ function status(){
  $('#count').textContent=x.left(left);const tot=S.g.filter(k=>k>=0).length+S.hist.length*2;$('#bar i').style.width=(tot?100-left*2/tot*100:0)+'%';
  $('#undo').disabled=!S.hist.length;
  const stuck=left>0&&!pairs(S.g).length;
- const tip=$('#tip');tip.textContent=stuck?x.stuck:x.tip;tip.className=stuck?'warn':'';
+ const tip=$('#tip');tip.textContent=stuck?x.stuck:same>=0?x.same(S.g.filter(k=>k===same).length):x.tip;tip.className=stuck?'warn':'';
  $('#shuf').classList.toggle('ping',stuck);
  $('#hint').disabled=stuck||!left;
 }
@@ -310,14 +314,29 @@ function setSel(i){
  const o=el(sel);if(o){o.classList.remove('sel');o.setAttribute('aria-pressed','false')}
  sel=i;const n=el(i);if(n){n.classList.add('sel');n.setAttribute('aria-pressed','true')}
 }
-function clearHint(){board.classList.remove('hinting');if(hintPair){hintPair.forEach(i=>el(i)?.classList.remove('hint'));hintPair=null}}
+function clearHint(){
+ board.classList.remove('hinting');
+ if(hintPair){hintPair.forEach(i=>el(i)?.classList.remove('hint'));hintPair=null}
+ if(same>=0){board.querySelectorAll('.t.same').forEach(e=>e.classList.remove('same'));same=-1;status()}
+}
+// light up every tile of kind k and dim the rest, until the next tap
+function showSame(k){
+ clearHint();setSel(-1);if(k<0)return;
+ same=k;
+ S.g.forEach((x,i)=>{if(x===k)el(i)?.classList.add('same')});
+ board.classList.add('hinting');status();
+}
+let lastTap={};
 function tap(i){
+ const now=Date.now(),dbl=lastTap.i===i&&lastTap.k===S.g[i]&&now-lastTap.t<450;
+ lastTap=dbl?{}:{i,k:S.g[i],t:now};
+ if(dbl){showSame(S.g[i]);return}
  clearHint();
  if(sel===i){setSel(-1);return}
  if(sel<0){setSel(i);return}
  const a=sel,p=path(S.g,a,i);
  if(p){
-  S.hist.push(S.g.slice());S.g[a]=S.g[i]=-1;sel=-1;
+  S.hist.push(S.g.slice());S.g[a]=S.g[i]=-1;sel=-1;lastTap={};
   drawPath(p);
   [a,i].forEach(j=>{const e=el(j);if(e){e.classList.remove('sel');e.removeAttribute('data-i');e.classList.add('out');setTimeout(()=>e.remove(),400)}});
   const moves=fall(S.g);save();
@@ -336,7 +355,18 @@ function tap(i){
  }
  setSel(i);
 }
-board.addEventListener('click',e=>{const b=e.target.closest('.t');if(b)tap(+b.dataset.i)});
+let press=null,skipClick=false;
+board.addEventListener('click',e=>{if(skipClick){skipClick=false;return}const b=e.target.closest('.t');if(b&&b.dataset.i)tap(+b.dataset.i)});
+// hold a tile for half a second to see all tiles like it
+board.addEventListener('pointerdown',e=>{
+ skipClick=false;const b=e.target.closest('.t');if(!b||!b.dataset.i)return;
+ const i=+b.dataset.i;
+ press={x:e.clientX,y:e.clientY,timer:setTimeout(()=>{press=null;skipClick=true;lastTap={};showSame(S.g[i])},450)};
+});
+const endPress=()=>{if(press){clearTimeout(press.timer);press=null}};
+board.addEventListener('pointermove',e=>{if(press&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>12)endPress()});
+['pointerup','pointercancel','pointerleave'].forEach(n=>board.addEventListener(n,endPress));
+board.addEventListener('contextmenu',e=>e.preventDefault());
 $('#hint').onclick=()=>{
  clearHint();setSel(-1);
  let pick=null;
@@ -349,12 +379,12 @@ $('#undo').onclick=()=>{
  const h=S.hist.pop();if(!h)return;
  // a history entry is the whole board before the move (older saves kept just [a,b,kind])
  if(h.length===W*H)S.g=h;else S.g[h[0]]=S.g[h[1]]=h[2];
- sel=-1;hintPair=null;save();render();
+ sel=-1;hintPair=null;same=-1;save();render();
 };
 $('#shuf').onclick=()=>{
  const cells=[],kinds=[];S.g.forEach((k,i)=>{if(k>=0){cells.push(i);kinds.push(k)}});
  if(!cells.length)return;
- S.g=deal(cells,kinds);sel=-1;hintPair=null;save();render();
+ S.g=deal(cells,kinds);sel=-1;hintPair=null;same=-1;save();render();
 };
 
 /* ---------- dialog ---------- */
