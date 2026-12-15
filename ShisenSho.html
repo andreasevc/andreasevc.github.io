@@ -35,11 +35,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
 main{flex:1;display:grid;place-items:center;padding:4px 12px}
 #board{position:relative}
-.t{position:absolute;padding:0;border:0;background:var(--face);border-radius:calc(var(--w)*.16);box-shadow:0 var(--d) 0 var(--edge),0 calc(var(--d) + 1.5px) 0 var(--edge2),0 calc(var(--d)*3) calc(var(--d)*3.5) rgba(2,8,25,.45);transition:transform .16s cubic-bezier(.3,1.6,.5,1),box-shadow .16s}
+.t{position:absolute;padding:0;border:0;background:var(--face);border-radius:calc(var(--w)*.16);box-shadow:0 var(--d) 0 var(--edge),0 calc(var(--d) + 1.5px) 0 var(--edge2),0 calc(var(--d)*3) calc(var(--d)*3.5) rgba(2,8,25,.45);transition:transform .16s cubic-bezier(.3,1.6,.5,1),box-shadow .16s,filter .25s,opacity .25s}
 .t.fall{transition:top .34s cubic-bezier(.5,0,.6,1.25),transform .16s,box-shadow .16s}
 .t svg{display:block;width:100%;height:100%;pointer-events:none}
 .t.sel{transform:translateY(calc(var(--d)*-1.4)) scale(1.04);box-shadow:0 0 0 4px var(--coral),0 var(--d) 0 var(--edge),0 calc(var(--d)*5) calc(var(--d)*5) rgba(2,8,25,.55);z-index:2}
 .t.hint{animation:hint 1s ease-in-out infinite;z-index:2}
+#board.hinting .t:not(.hint){filter:brightness(.4) saturate(.5);opacity:.55}
 .t.no{animation:no .32s}
 .t.out{animation:out .38s forwards;pointer-events:none;z-index:3}
 #path{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:visible}
@@ -288,6 +289,7 @@ function render(){
   h+=`<button class="${cls}" data-i="${i}" style="left:${x-fw/2}px;top:${topOf(i)}px;width:${fw}px;height:${fh}px" aria-label="${nameOf(k)}" aria-pressed="${i===sel}"><svg viewBox="0 0 60 76"><use href="#k${k}"/></svg></button>`;
  });
  board.innerHTML=h+`<svg id="path" width="${L.w}" height="${L.h}"></svg>`;
+ board.classList.toggle('hinting',!!hintPair);
  status();
 }
 function status(){
@@ -308,7 +310,7 @@ function setSel(i){
  const o=el(sel);if(o){o.classList.remove('sel');o.setAttribute('aria-pressed','false')}
  sel=i;const n=el(i);if(n){n.classList.add('sel');n.setAttribute('aria-pressed','true')}
 }
-function clearHint(){if(hintPair){hintPair.forEach(i=>el(i)?.classList.remove('hint'));hintPair=null}}
+function clearHint(){board.classList.remove('hinting');if(hintPair){hintPair.forEach(i=>el(i)?.classList.remove('hint'));hintPair=null}}
 function tap(i){
  clearHint();
  if(sel===i){setSel(-1);return}
@@ -341,7 +343,7 @@ $('#hint').onclick=()=>{
  for(let n=0;n<25&&!pick;n++){const s=solve(S.g);if(s.ok)pick=s.first}
  if(!pick)pick=pairs(S.g)[0];
  if(!pick){status();return}
- hintPair=pick;pick.forEach(i=>el(i)?.classList.add('hint'));
+ hintPair=pick;pick.forEach(i=>el(i)?.classList.add('hint'));board.classList.add('hinting');
 };
 $('#undo').onclick=()=>{
  const h=S.hist.pop();if(!h)return;
