@@ -16,11 +16,9 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:radial-gradient(120% 90% at 50% 0%,#1d3d72 0%,var(--bg) 55%,#0b1a33 100%) fixed;color:var(--ink);font:17px/1.5 "Outfit",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none}
-header{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:24px;padding:16px clamp(16px,3vw,36px) 8px}
-h1{margin:0;font:700 clamp(28px,3vw,38px)/1.05 "Outfit",sans-serif;letter-spacing:-.02em;display:flex;align-items:baseline;gap:12px;white-space:nowrap}
-h1 span{font:900 .6em "Noto Serif SC","Songti SC",serif;color:var(--mute);letter-spacing:.05em}
-.prog{display:grid;gap:6px;max-width:420px;justify-self:center;width:100%}
-#count{font-weight:600;font-size:17px;color:var(--mute);text-align:center;white-space:nowrap}
+header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:24px;padding:16px clamp(16px,3vw,36px) 8px}
+.prog{display:grid;gap:6px;width:100%}
+#count{font-weight:600;font-size:17px;color:var(--mute);white-space:nowrap}
 #bar{height:8px;border-radius:99px;background:var(--glass);overflow:hidden}
 #bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--mint),#9df0d2);transition:width .4s ease}
 nav{display:flex;gap:8px}
@@ -40,16 +38,13 @@ main{flex:1;display:grid;place-items:center;padding:4px 12px}
 .t svg{display:block;width:100%;height:100%;pointer-events:none}
 .t{-webkit-touch-callout:none}
 .t.same{z-index:2;box-shadow:0 0 0 4px #ffc94d,0 var(--d) 0 var(--edge),0 calc(var(--d)*3) calc(var(--d)*3.5) rgba(2,8,25,.45)}
-.t.sel{transform:translateY(calc(var(--d)*-1.4)) scale(1.04);box-shadow:0 0 0 4px var(--coral),0 var(--d) 0 var(--edge),0 calc(var(--d)*5) calc(var(--d)*5) rgba(2,8,25,.55);z-index:2}
+.t.sel{transform:translateY(calc(var(--d)*-1.4));box-shadow:0 0 0 4px var(--coral),0 var(--d) 0 var(--edge),0 calc(var(--d)*5) calc(var(--d)*5) rgba(2,8,25,.55);z-index:2}
 .t.hint{animation:hint 1s ease-in-out infinite;z-index:2}
 #board.hinting .t:not(.hint):not(.same){filter:brightness(.4) saturate(.5);opacity:.55}
 .t.no{animation:no .32s}
 .t.out{animation:out .38s forwards;pointer-events:none;z-index:3}
 #path{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:visible}
 #path polyline{fill:none;stroke:var(--coral);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 8px rgba(255,106,85,.9));animation:fade .6s .25s forwards}
-footer{padding:4px clamp(16px,3vw,36px) 16px;text-align:center;font-size:16px;min-height:2.8em}
-footer p{margin:0 auto;max-width:70ch;color:var(--mute)}
-footer p.warn{font-weight:600;color:var(--coral)}
 dialog{border:0;border-radius:28px;padding:32px 36px;width:min(560px,92vw);background:#fff;color:#14213d;box-shadow:0 30px 80px rgba(0,0,0,.55);font-size:17px}
 dialog::backdrop{background:rgba(6,14,32,.6);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 dialog h2{margin:0 0 4px;font:700 34px/1.1 "Outfit",sans-serif;letter-spacing:-.02em}
@@ -69,7 +64,7 @@ dialog p{margin:6px 0;color:#4a5878}
 @media (max-aspect-ratio:1/1){#turn{display:grid}}
 @keyframes hint{50%{transform:translateY(calc(var(--d)*-1));box-shadow:0 0 0 5px var(--mint),0 var(--d) 0 var(--edge)}}
 @keyframes no{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
-@keyframes out{to{transform:translateY(-20%) scale(.6);opacity:0}}
+@keyframes out{to{transform:translateY(-20%);opacity:0}}
 @keyframes fade{to{opacity:0}}
 @keyframes ping{50%{box-shadow:0 0 0 8px rgba(255,106,85,.35)}}
 @keyframes tilt{0%,25%{transform:rotate(0)}55%,85%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
@@ -85,7 +80,6 @@ dialog p{margin:6px 0;color:#4a5878}
   <p id="turnT">Táto hra je pre široký displej. Na počítači roztiahnite okno do šírky.</p>
 </div>
 <header>
-  <h1>Shisen-Sho <span lang="zh">四川省</span></h1>
   <div class="prog"><div id="count"></div><div id="bar"><i></i></div></div>
   <nav>
     <button class="b go" id="hint" title="Rada"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3z"/></svg><span>Rada</span></button>
@@ -95,7 +89,6 @@ dialog p{margin:6px 0;color:#4a5878}
   </nav>
 </header>
 <main id="main"><div id="board" aria-label="Hracia plocha"></div></main>
-<footer><p id="tip"></p></footer>
 <dialog id="dlg">
   <h2 id="dh">Nová hra</h2>
   <p id="dm"></p>
@@ -113,19 +106,15 @@ const SIZES={s:[6,10],m:[7,12],l:[8,17]};
 const T={
  en:{hint:'Hint',undo:'Undo',shuffle:'Shuffle',menu:'New game',left:n=>n===1?'1 pair left':n+' pairs left',
   tip:'Tap two matching tiles. They go away if a line with no more than two bends can join them without crossing other tiles.',
-  stuck:'No moves left. Tap Shuffle to mix the tiles and keep playing.',noPath:'Those two match, but the way between them is blocked.',
   sizes:{s:'Small board',m:'Medium board',l:'Full board'},tiles:'tiles',how:'How to play',
   howX:' Tiles above a removed tile fall down into the gap. Hold a tile, or tap it twice, to see all tiles like it. Hint shows a pair you can take. Undo puts your last pair back.',
-  same:n=>n===1?'This is the last tile of its kind on the board.':`There are ${n} tiles like this on the board.`,
   home:'To keep the game on the iPad home screen, open this page in Safari, tap Share, then Add to Home Screen.',
   close:'Keep playing',win:'Well done!',winText:'You cleared every tile. Pick a board to play again.',
   suits:['circles','bamboo','characters'],honors:['East wind','South wind','West wind','North wind','Red dragon','Green dragon','White dragon'],board:'Board',turnH:'Turn the iPad sideways',turnT:'This game is made for a wide screen. On a computer, make the window wider.'},
  sk:{hint:'Rada',undo:'Späť',shuffle:'Zamiešať',menu:'Nová hra',left:n=>'Zostáva párov: '+n,
   tip:'Ťuknite na dva rovnaké kamene. Zmiznú, ak ich spojí čiara s najviac dvoma zalomeniami, ktorá neprejde cez iné kamene.',
-  stuck:'Už nie je žiadny ťah. Ťuknite na Zamiešať a hrajte ďalej.',noPath:'Kamene sú rovnaké, ale cesta medzi nimi je zablokovaná.',
   sizes:{s:'Malá hra',m:'Stredná hra',l:'Celá hra'},tiles:'kameňov',how:'Ako hrať',
   howX:' Kamene nad odstráneným kameňom spadnú dole do medzery. Podržte prst na kameni alebo naň ťuknite dvakrát a ukážu sa všetky rovnaké kamene. Rada ukáže pár, ktorý môžete vziať. Späť vráti posledný pár.',
-  same:n=>n===1?'Toto je posledný kameň tohto druhu.':`Na ploche sú ${n} rovnaké kamene.`,
   home:'Ak chcete mať hru na ploche iPadu, otvorte túto stránku v Safari, ťuknite na Zdieľať a potom na Pridať na plochu.',
   close:'Hrať ďalej',win:'Výborne!',winText:'Odstránili ste všetky kamene. Vyberte si hru a hrajte znova.',
   suits:['kruhy','bambus','znaky'],honors:['Východný vietor','Južný vietor','Západný vietor','Severný vietor','Červený drak','Zelený drak','Biely drak'],board:'Hracia plocha',turnH:'Otočte iPad na šírku',turnT:'Táto hra je pre široký displej. Na počítači roztiahnite okno do šírky.'}
@@ -301,7 +290,6 @@ function status(){
  $('#count').textContent=x.left(left);const tot=S.g.filter(k=>k>=0).length+S.hist.length*2;$('#bar i').style.width=(tot?100-left*2/tot*100:0)+'%';
  $('#undo').disabled=!S.hist.length;
  const stuck=left>0&&!pairs(S.g).length;
- const tip=$('#tip');tip.textContent=stuck?x.stuck:same>=0?x.same(S.g.filter(k=>k===same).length):x.tip;tip.className=stuck?'warn':'';
  $('#shuf').classList.toggle('ping',stuck);
  $('#hint').disabled=stuck||!left;
 }
@@ -349,9 +337,8 @@ function tap(i){
   return;
  }
  if(S.g[a]===S.g[i]){
-  const tip=$('#tip');tip.textContent=t().noPath;tip.className='warn';
   [a,i].forEach(j=>{const e=el(j);e.classList.remove('no');void e.offsetWidth;e.classList.add('no')});
-  setSel(-1);setTimeout(status,2600);return;
+  setSel(-1);return;
  }
  setSel(i);
 }
