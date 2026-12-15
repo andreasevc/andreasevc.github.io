@@ -53,9 +53,12 @@ dialog p{margin:6px 0;color:#4a5878}
 .sizes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0 6px}
 .sizes button{min-height:84px;border-radius:18px;border:2px solid #e2e8f4;background:#f5f8fd;color:#14213d;font-weight:700;font-size:18px;padding:10px;display:grid;place-content:center;gap:2px;text-align:center}
 .sizes button small{font-weight:400;font-size:15px;color:#5d6b8a}
-.sizes button.on,.row button.on{border-color:var(--coral);background:#fff1ee}
+.sizes button.on{border-color:var(--coral);background:#fff1ee}
 .row{display:flex;gap:10px;margin-top:16px}
 .row button{flex:1;min-height:48px;border-radius:99px;border:2px solid #e2e8f4;background:#f5f8fd;color:#14213d;font-weight:600}
+#stuck .row{margin-top:22px}
+#stuck .row button{min-height:60px;font-size:18px}
+#stuck .row button.go{background:var(--coral);border-color:var(--coral);color:#fff}
 #close{margin-top:22px;width:100%;min-height:56px;border-radius:99px;border:0;background:var(--bg);color:#fff;font-weight:600;font-size:18px}
 #turn{display:none;position:fixed;inset:0;z-index:50;background:var(--bg);place-content:center;justify-items:center;gap:22px;text-align:center;padding:24px}
 #turn svg{width:120px;height:120px;fill:none;stroke:var(--ink);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;animation:tilt 2.4s ease-in-out infinite}
@@ -93,29 +96,21 @@ dialog p{margin:6px 0;color:#4a5878}
   <h2 id="dh">Nová hra</h2>
   <p id="dm"></p>
   <div class="sizes" id="sizes"></div>
-  <h3 id="howH">How to play</h3>
-  <p id="howT"></p>
-  <p id="homeT"></p>
-  <div class="row" id="langs"><button data-l="en">English</button><button data-l="sk">Slovenčina</button></div>
   <button id="close">Hrať ďalej</button>
+</dialog>
+<dialog id="stuck">
+  <h2 id="sh">Žiadne ďalšie ťahy</h2>
+  <p id="sm"></p>
+  <div class="row"><button class="go" id="sShuf">Zamiešať</button><button id="sNew">Nová hra</button></div>
 </dialog>
 <script>
 {
 const $=s=>document.querySelector(s);
 const SIZES={s:[6,10],m:[7,12],l:[8,17]};
 const T={
- en:{hint:'Hint',undo:'Undo',shuffle:'Shuffle',menu:'New game',left:n=>n===1?'1 pair left':n+' pairs left',
-  tip:'Tap two matching tiles. They go away if a line with no more than two bends can join them without crossing other tiles.',
-  sizes:{s:'Small board',m:'Medium board',l:'Full board'},tiles:'tiles',how:'How to play',
-  howX:' Tiles above a removed tile fall down into the gap. Hold a tile, or tap it twice, to see all tiles like it. Hint shows a pair you can take. Undo puts your last pair back.',
-  home:'To keep the game on the iPad home screen, open this page in Safari, tap Share, then Add to Home Screen.',
-  close:'Keep playing',win:'Well done!',winText:'You cleared every tile. Pick a board to play again.',
-  suits:['circles','bamboo','characters'],honors:['East wind','South wind','West wind','North wind','Red dragon','Green dragon','White dragon'],board:'Board',turnH:'Turn the iPad sideways',turnT:'This game is made for a wide screen. On a computer, make the window wider.'},
  sk:{hint:'Rada',undo:'Späť',shuffle:'Zamiešať',menu:'Nová hra',left:n=>'Zostáva párov: '+n,
-  tip:'Ťuknite na dva rovnaké kamene. Zmiznú, ak ich spojí čiara s najviac dvoma zalomeniami, ktorá neprejde cez iné kamene.',
-  sizes:{s:'Malá hra',m:'Stredná hra',l:'Celá hra'},tiles:'kameňov',how:'Ako hrať',
-  howX:' Kamene nad odstráneným kameňom spadnú dole do medzery. Podržte prst na kameni alebo naň ťuknite dvakrát a ukážu sa všetky rovnaké kamene. Rada ukáže pár, ktorý môžete vziať. Späť vráti posledný pár.',
-  home:'Ak chcete mať hru na ploche iPadu, otvorte túto stránku v Safari, ťuknite na Zdieľať a potom na Pridať na plochu.',
+  sizes:{s:'Malá hra',m:'Stredná hra',l:'Celá hra'},tiles:'kameňov',
+  noMoves:'Žiadne ďalšie ťahy',noMovesT:'Kamene môžete premiešať a hrať ďalej, alebo začať novú hru.',
   close:'Hrať ďalej',win:'Výborne!',winText:'Odstránili ste všetky kamene. Vyberte si hru a hrajte znova.',
   suits:['kruhy','bambus','znaky'],honors:['Východný vietor','Južný vietor','Západný vietor','Severný vietor','Červený drak','Zelený drak','Biely drak'],board:'Hracia plocha',turnH:'Otočte iPad na šírku',turnT:'Táto hra je pre široký displej. Na počítači roztiahnite okno do šírky.'}
 };
@@ -177,7 +172,6 @@ $('#defs').innerHTML=[...Array(34)].map((_,k)=>`<symbol id="k${k}" viewBox="0 0 
 
 /* ---------- state ---------- */
 let lang='sk',S=null,sel=-1,hintPair=null,same=-1,R,C,W,H;
-try{const l=localStorage.getItem('shisen-lang2');if(T[l])lang=l}catch(e){}
 const t=()=>T[lang];
 const save=()=>{try{localStorage.setItem('shisen1',JSON.stringify(S))}catch(e){}};
 const shuffleArr=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -334,6 +328,7 @@ function tap(i){
   setTimeout(()=>tiles.forEach(([e,to])=>{if(e){e.classList.add('fall');e.style.top=topOf(to)+'px'}}),180);
   status();
   if(S.g.every(k=>k<0))setTimeout(()=>openDlg(true),650);
+  else if(!pairs(S.g).length)setTimeout(openStuck,750);
   return;
  }
  if(S.g[a]===S.g[i]){
@@ -346,14 +341,15 @@ let press=null,skipClick=false;
 board.addEventListener('click',e=>{if(skipClick){skipClick=false;return}const b=e.target.closest('.t');if(b&&b.dataset.i)tap(+b.dataset.i)});
 // hold a tile for half a second to see all tiles like it
 board.addEventListener('pointerdown',e=>{
- skipClick=false;const b=e.target.closest('.t');if(!b||!b.dataset.i)return;
+ skipClick=false;const b=e.target.closest('.t');if(!b||!b.dataset.i||e.button!==0)return;
  const i=+b.dataset.i;
  press={x:e.clientX,y:e.clientY,timer:setTimeout(()=>{press=null;skipClick=true;lastTap={};showSame(S.g[i])},450)};
 });
 const endPress=()=>{if(press){clearTimeout(press.timer);press=null}};
 board.addEventListener('pointermove',e=>{if(press&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>12)endPress()});
 ['pointerup','pointercancel','pointerleave'].forEach(n=>board.addEventListener(n,endPress));
-board.addEventListener('contextmenu',e=>e.preventDefault());
+// right click on a tile also shows all tiles like it
+board.addEventListener('contextmenu',e=>{e.preventDefault();const b=e.target.closest('.t');if(b&&b.dataset.i){endPress();lastTap={};showSame(S.g[+b.dataset.i])}});
 $('#hint').onclick=()=>{
  clearHint();setSel(-1);
  let pick=null;
@@ -368,6 +364,11 @@ $('#undo').onclick=()=>{
  if(h.length===W*H)S.g=h;else S.g[h[0]]=S.g[h[1]]=h[2];
  sel=-1;hintPair=null;same=-1;save();render();
 };
+// no moves left: offer to mix the tiles or start a new game of the same size
+const stuckDlg=$('#stuck');
+function openStuck(){texts();try{stuckDlg.showModal()}catch(e){stuckDlg.setAttribute('open','')}}
+$('#sShuf').onclick=()=>{stuckDlg.close();$('#shuf').click()};
+$('#sNew').onclick=()=>{stuckDlg.close();newGame(S.size)};
 $('#shuf').onclick=()=>{
  const cells=[],kinds=[];S.g.forEach((k,i)=>{if(k>=0){cells.push(i);kinds.push(k)}});
  if(!cells.length)return;
@@ -379,10 +380,10 @@ const dlg=$('#dlg');
 function texts(){
  const x=t();document.documentElement.lang=lang;
  [['hint',x.hint],['undo',x.undo],['shuf',x.shuffle],['menu',x.menu]].forEach(([id,v])=>{const b=$('#'+id);b.querySelector('span').textContent=v;b.title=v;b.setAttribute('aria-label',v)});$('#turnH').textContent=x.turnH;$('#turnT').textContent=x.turnT;
- $('#howH').textContent=x.how;$('#howT').textContent=x.tip+x.howX;$('#homeT').textContent=x.home;$('#close').textContent=x.close;
+ $('#close').textContent=x.close;
+ $('#sh').textContent=x.noMoves;$('#sm').textContent=x.noMovesT;$('#sShuf').textContent=x.shuffle;$('#sNew').textContent=x.menu;
  board.setAttribute('aria-label',x.board);
  $('#sizes').innerHTML=Object.keys(SIZES).map(s=>`<button data-size="${s}" class="${S&&S.size===s?'on':''}">${x.sizes[s]}<small>${SIZES[s][0]*SIZES[s][1]} ${x.tiles}</small></button>`).join('');
- document.querySelectorAll('#langs button').forEach(b=>b.classList.toggle('on',b.dataset.l===lang));
 }
 function openDlg(won){
  texts();const x=t();
@@ -393,7 +394,6 @@ function openDlg(won){
 $('#menu').onclick=()=>openDlg(false);
 $('#close').onclick=()=>dlg.close();
 $('#sizes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;dlg.close();newGame(b.dataset.size)});
-$('#langs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;lang=b.dataset.l;try{localStorage.setItem('shisen-lang2',lang)}catch(e){}texts();render()});
 dlg.addEventListener('cancel',e=>{if(S.g.every(k=>k<0))e.preventDefault()});
 
 /* ---------- start ---------- */
@@ -401,7 +401,7 @@ try{const s=JSON.parse(localStorage.getItem('shisen1'));if(s&&SIZES[s.size]&&Arr
 // a game saved before tiles could fall: let its tiles settle, and drop its old-style undo steps
 if(S&&S.hist.some(h=>h.length!==W*H)){fall(S.g);S.hist=[];save()}
 texts();
-if(S&&S.g.some(k=>k>=0)){render()}else{newGame('m')}
+if(S&&S.g.some(k=>k>=0)){render();if(!pairs(S.g).length)openStuck()}else{newGame('m')}
 let rt;const ro=new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(()=>{const s=sel;render();sel=s},60)});ro.observe(main);
 }
 </script>
