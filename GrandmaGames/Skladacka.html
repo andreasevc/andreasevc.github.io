@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Skladačka">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#102445">
+<link rel="apple-touch-icon" href="Skladacka-icon.png">
+<link rel="icon" href="Skladacka-icon.png">
+<title>Skladačka</title>
+<style>
+:root{--ink:#102445;--paper:#fbfaf6;--text:#1b2440;--gold:#e9c46a;--soft:#dfe6f5}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+body{
+  background:radial-gradient(ellipse at 50% 0%,#1d3a6c 0%,#102445 55%,#0b1a33 100%) fixed;
+  color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation;
+  display:flex;flex-direction:column;height:100vh;height:100dvh;
+}
+.top{
+  display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;
+  padding:calc(10px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 4px calc(16px + env(safe-area-inset-left));
+}
+h1{font-family:Georgia,"Times New Roman",serif;font-weight:normal;font-size:30px;margin:0 auto 0 0;letter-spacing:.3px}
+.levels{display:flex;background:rgba(255,255,255,.08);border-radius:14px;padding:4px;gap:4px}
+.levels button{
+  appearance:none;-webkit-appearance:none;border:0;background:transparent;color:var(--soft);
+  font:inherit;font-size:18px;padding:6px 16px;border-radius:10px;min-height:52px;line-height:1.15;cursor:pointer
+}
+.levels button small{display:block;font-size:13px;opacity:.75}
+.levels button[aria-pressed="true"]{background:var(--paper);color:var(--ink);font-weight:600}
+.actions{display:flex;gap:10px}
+.btn{
+  appearance:none;-webkit-appearance:none;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.1);
+  color:#fff;font:inherit;font-size:19px;padding:10px 20px;border-radius:12px;min-height:52px;cursor:pointer
+}
+.btn.gold{background:var(--gold);color:#1b2440;border-color:transparent;font-weight:600}
+.btn:active,.levels button:active{transform:scale(.96)}
+.btn:disabled{opacity:.35}
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 16px;
+  padding:4px calc(16px + env(safe-area-inset-right)) 4px calc(16px + env(safe-area-inset-left))}
+.bar .help{font-size:17px;color:var(--soft);line-height:1.35;text-align:center}
+.bar .help b{color:#fff}
+.bar .tools{display:flex;gap:10px}
+.bar .btn{min-height:48px;font-size:18px;padding:8px 16px}
+
+#stage{flex:1;min-height:0;position:relative;touch-action:none;
+  margin:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#board{position:absolute}
+#board svg{display:block;overflow:visible}
+.piece{position:absolute;pointer-events:none;transition:left .2s ease,top .2s ease;will-change:left,top}
+.piece svg{display:block;overflow:visible}
+.piece rect.cell{pointer-events:auto;cursor:grab}
+.piece.dragging{transition:none;filter:drop-shadow(0 10px 14px rgba(0,0,0,.45))}
+.piece.selected svg .outline{stroke:#fff;stroke-width:4}
+
+.dialog{position:fixed;inset:0;background:rgba(5,12,25,.55);display:flex;align-items:center;justify-content:center;z-index:1000;padding:20px}
+.dialog[hidden]{display:none}
+.box{background:var(--paper);color:var(--text);border-radius:20px;padding:26px 26px 22px;max-width:440px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.box h2{font-family:Georgia,serif;font-weight:normal;font-size:30px;margin:0 0 8px}
+.box p{font-size:20px;margin:0 0 20px;line-height:1.45}
+.box .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.box .btn{color:var(--text);background:#eef0f5;border-color:#d3d9e6}
+.box .btn.dark{background:var(--ink);color:#fff;border-color:transparent}
+
+@media (max-width:620px){
+  h1{font-size:24px}
+  .levels button{font-size:16px;padding:6px 10px}
+  .btn{font-size:17px;padding:8px 14px}
+  .bar .help{font-size:15px}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Skladačka</h1>
+  <div class="levels" id="levels" role="group" aria-label="Obťažnosť"></div>
+  <div class="actions">
+    <button class="btn" id="hintBtn">Rada</button>
+    <button class="btn gold" id="newBtn">Nová hra</button>
+  </div>
+</header>
+<div class="bar">
+  <div class="help" id="help">Dielikmi vyplňte celú svetlú plochu. Potiahnutím dielik presuniete, ťuknutím ho otočíte.</div>
+  <div class="tools">
+    <button class="btn" id="rotBtn">↻ Otočiť</button>
+    <button class="btn" id="flipBtn">⇄ Prevrátiť</button>
+  </div>
+</div>
+<main id="stage">
+  <div id="board"><svg id="boardSvg"></svg></div>
+</main>
+
+<div class="dialog" id="confirm" hidden>
+  <div class="box">
+    <h2>Začať novú hru?</h2>
+    <p>Rozložená skladačka sa stratí.</p>
+    <div class="row">
+      <button class="btn" id="noBtn">Pokračovať</button>
+      <button class="btn dark" id="yesBtn">Áno, nová hra</button>
+    </div>
+  </div>
+</div>
+<div class="dialog" id="win" hidden>
+  <div class="box">
+    <h2>Výborne!</h2>
+    <p id="winText">Skladačka je hotová.</p>
+    <div class="row">
+      <button class="btn" id="closeBtn">Zavrieť</button>
+      <button class="btn dark" id="againBtn">Ďalšia skladačka</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// GEN-START
+const SHAPES = {
+  I3:[[0,0],[1,0],[2,0]], V3:[[0,0],[0,1],[1,1]],
+  I4:[[0,0],[1,0],[2,0],[3,0]], O4:[[0,0],[1,0],[0,1],[1,1]], T4:[[0,0],[1,0],[2,0],[1,1]],
+  L4:[[0,0],[0,1],[0,2],[1,2]], S4:[[1,0],[2,0],[0,1],[1,1]],
+  P5:[[0,0],[1,0],[0,1],[1,1],[0,2]], L5:[[0,0],[0,1],[0,2],[0,3],[1,3]], T5:[[0,0],[1,0],[2,0],[1,1],[1,2]],
+  U5:[[0,0],[2,0],[0,1],[1,1],[2,1]], V5:[[0,0],[0,1],[0,2],[1,2],[2,2]], Y5:[[0,1],[1,0],[1,1],[1,2],[1,3]],
+  N5:[[0,0],[0,1],[1,1],[1,2],[1,3]], F5:[[1,0],[2,0],[0,1],[1,1],[1,2]], Z5:[[0,0],[1,0],[1,1],[1,2],[2,2]],
+  W5:[[0,0],[0,1],[1,1],[1,2],[2,2]], X5:[[1,0],[0,1],[1,1],[2,1],[1,2]]
+};
+const TRI = ['I3','V3'], TETRO = ['I4','O4','T4','L4','S4'];
+const PENTO = ['P5','L5','T5','U5','V5','Y5','N5','F5','Z5','W5','X5'];
+const LEVELS = [
+  {name:'Ľahká',   n:4, label:'4 dieliky',  flip:false, maxW:6, maxH:5, mix:() => { const t = 1 + rnd(2); return {tri:t, tetro:4-t, pento:0}; }},
+  {name:'Stredná', n:5, label:'5 dielikov', flip:false, maxW:7, maxH:5, mix:() => { const t = rnd(2); return {tri:t, tetro:3-t, pento:2}; }},
+  {name:'Ťažká',   n:6, label:'6 dielikov', flip:true,  maxW:8, maxH:6, mix:() => { const p = 3 + rnd(2); return {tri:0, tetro:6-p, pento:p}; }}
+];
+const rnd = n => Math.floor(Math.random() * n);
+function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];} return a; }
+
+function norm(cells){
+  const mx = Math.min(...cells.map(c => c[0])), my = Math.min(...cells.map(c => c[1]));
+  return cells.map(([x,y]) => [x-mx, y-my]).sort((a,b) => a[1]-b[1] || a[0]-b[0]);
+}
+const rot = cells => norm(cells.map(([x,y]) => [-y, x]));
+const flip = cells => norm(cells.map(([x,y]) => [-x, y]));
+const key = cells => norm(cells).map(c => c.join(',')).join(';');
+const dims = cells => [Math.max(...cells.map(c => c[0])) + 1, Math.max(...cells.map(c => c[1])) + 1];
+function orientations(cells, withFlip){
+  const out = new Map();
+  let c = norm(cells);
+  for(let f = 0; f < (withFlip ? 2 : 1); f++){
+    for(let r = 0; r < 4; r++){ out.set(key(c), c); c = rot(c); }
+    c = flip(c);
+  }
+  return [...out.values()];
+}
+function hasHole(occ){
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  for(const k of occ){ const [x,y] = k.split(',').map(Number); x0=Math.min(x0,x); y0=Math.min(y0,y); x1=Math.max(x1,x); y1=Math.max(y1,y); }
+  x0--; y0--; x1++; y1++;
+  const W = x1-x0+1, H = y1-y0+1, seen = new Uint8Array(W*H);
+  let empties = 0;
+  for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++) if(!occ.has(x+','+y)) empties++;
+  const st = [[x0,y0]]; seen[0] = 1; let reach = 0;
+  while(st.length){
+    const [x,y] = st.pop(); reach++;
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const nx=x+dx, ny=y+dy;
+      if(nx<x0||nx>x1||ny<y0||ny>y1) continue;
+      const i=(ny-y0)*W+(nx-x0);
+      if(seen[i] || occ.has(nx+','+ny)) continue;
+      seen[i]=1; st.push([nx,ny]);
+    }
+  }
+  return reach !== empties;
+}
+function choosePieces(L){
+  const m = L.mix();
+  return shuffle(TRI.slice()).slice(0, m.tri)
+    .concat(shuffle(TETRO.slice()).slice(0, m.tetro))
+    .concat(shuffle(PENTO.slice()).slice(0, m.pento));
+}
+function generate(levelIdx){
+  const L = LEVELS[levelIdx];
+  for(let attempt = 0; attempt < 300; attempt++){
+    const names = choosePieces(L).sort((a,b) => SHAPES[b].length - SHAPES[a].length || Math.random() - .5);
+    const occ = new Set(); const sol = [];
+    let bx0=0,by0=0,bx1=-1,by1=-1, ok = true;
+    for(const name of names){
+      let best = null;
+      for(const o of orientations(SHAPES[name], true)){
+        const [w,h] = dims(o);
+        const xs = occ.size ? [bx0-w, bx1+1] : [0,0], ys = occ.size ? [by0-h, by1+1] : [0,0];
+        for(let ox = xs[0]; ox <= xs[1]; ox++) for(let oy = ys[0]; oy <= ys[1]; oy++){
+          const abs = o.map(([x,y]) => [x+ox, y+oy]);
+          if(abs.some(([x,y]) => occ.has(x+','+y))) continue;
+          let contacts = 0;
+          for(const [x,y] of abs) for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]) if(occ.has((x+dx)+','+(y+dy))) contacts++;
+          if(occ.size && !contacts) continue;
+          const nx0=Math.min(bx0,ox), ny0=Math.min(by0,oy), nx1=Math.max(bx1,ox+w-1), ny1=Math.max(by1,oy+h-1);
+          if(!occ.size){ /* first piece */ }
+          const W = (occ.size ? nx1-nx0 : w-1) + 1, H = (occ.size ? ny1-ny0 : h-1) + 1;
+          if(W > L.maxW || H > L.maxH) continue;
+          const area = W*H, oldArea = occ.size ? (bx1-bx0+1)*(by1-by0+1) : 0;
+          const score = contacts - (area - oldArea) * 0.3 + Math.random() * 2.5;
+          if(best && score <= best.score) continue;
+          const test = new Set(occ); abs.forEach(([x,y]) => test.add(x+','+y));
+          if(hasHole(test)) continue;
+          best = {score, o, ox, oy, abs, w, h};
+        }
+      }
+      if(!best){ ok = false; break; }
+      best.abs.forEach(([x,y]) => occ.add(x+','+y));
+      if(sol.length === 0){ bx0=best.ox; by0=best.oy; bx1=best.ox+best.w-1; by1=best.oy+best.h-1; }
+      else { bx0=Math.min(bx0,best.ox); by0=Math.min(by0,best.oy); bx1=Math.max(bx1,best.ox+best.w-1); by1=Math.max(by1,best.oy+best.h-1); }
+      sol.push({name, cells:best.o, x:best.ox, y:best.oy});
+    }
+    if(!ok) continue;
+    const target = [...occ].map(k => k.split(',').map(Number)).map(([x,y]) => [x-bx0, y-by0]);
+    sol.forEach(s => { s.x -= bx0; s.y -= by0; });
+    return {target, w:bx1-bx0+1, h:by1-by0+1, sol};
+  }
+  return null;
+}
+// GEN-END
+
+/* ---------- state ---------- */
+const COLORS = [['#f4c542','#a8821c'],['#ff8f7e','#b4473a'],['#7cc6fe','#2f78b0'],['#8fdc7e','#3e8f33'],['#c9a7ff','#7550b8'],['#ffb35c','#b46a14']];
+const KEY = 'skladacka-v1';
+const $ = id => document.getElementById(id);
+const stage = $('stage'), boardEl = $('board'), boardSvg = $('boardSvg');
+let S = null, els = [], G = {C:50, bx:0, by:0, slots:[]}, selected = -1, drag = null, zTop = 10;
+
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+function load(){ try{ return JSON.parse(localStorage.getItem(KEY)); }catch(e){ return null; } }
+
+function newGame(level){
+  if(level === undefined) level = S ? S.level : 0;
+  const L = LEVELS[level];
+  const g = generate(level);
+  const solved = S ? S.solved || 0 : 0;
+  const pieces = shuffle(g.sol.map((s, i) => {
+    let c = s.cells;
+    if(L.flip && Math.random() < .5) c = flip(c);
+    for(let k = 1 + rnd(3); k > 0; k--) c = rot(c);
+    return {name:s.name, cells:c, sol:s, pos:null};
+  }));
+  pieces.forEach((p, i) => p.color = i);
+  S = {level, target:g.target, w:g.w, h:g.h, pieces, solved, done:false};
+  selected = -1;
+  $('win').hidden = true;
+  save(); render();
+}
+function inProgress(){ return S && !S.done && S.pieces.some(p => p.pos); }
+function askNew(level){
+  if(inProgress()){
+    $('confirm').hidden = false;
+    $('yesBtn').onclick = () => { $('confirm').hidden = true; newGame(level); };
+  } else newGame(level);
+}
+
+/* ---------- geometry ---------- */
+const targetSet = () => new Set(S.target.map(c => c.join(',')));
+function absCells(p, pos){ pos = pos || p.pos; return p.cells.map(([x,y]) => [x+pos.x, y+pos.y]); }
+function fits(i, cells, pos){
+  const T = targetSet(), occ = new Set();
+  S.pieces.forEach((q, j) => { if(j !== i && q.pos) absCells(q).forEach(c => occ.add(c.join(','))); });
+  return cells.every(([x,y]) => { const k = (x+pos.x)+','+(y+pos.y); return T.has(k) && !occ.has(k); });
+}
+
+/* ---------- layout ---------- */
+function packTray(C, W){
+  // shelf-pack square slots (one per piece) into width W
+  const slots = []; let x = 0, y = 0, rowH = 0, maxW = 0;
+  S.pieces.forEach(p => {
+    const d = Math.max(...dims(p.cells)), size = (d + .7) * C;
+    if(x > 0 && x + size > W){ x = 0; y += rowH; rowH = 0; }
+    slots.push({x, y, size}); x += size; rowH = Math.max(rowH, size); maxW = Math.max(maxW, x);
+  });
+  return {slots, w:maxW, h:y + rowH};
+}
+function layout(){
+  const W = stage.clientWidth, H = stage.clientHeight, pad = 14, gap = 24;
+  const landscape = W > H * 1.05;
+  let best = null;
+  for(let C = 96; C >= 22; C -= 2){
+    const bw = (S.w + 1) * C, bh = (S.h + 1) * C;
+    if(landscape){
+      if(bh > H - 2*pad) continue;
+      const tray = packTray(C, W - 2*pad - bw - gap);
+      if(tray.h > H - 2*pad || tray.w <= 0) continue;
+      best = {C, bw, bh, tray, totalW: bw + gap + tray.w}; break;
+    } else {
+      if(bw > W - 2*pad) continue;
+      const tray = packTray(C, W - 2*pad);
+      if(bh + gap + tray.h > H - 2*pad) continue;
+      best = {C, bw, bh, tray}; break;
+    }
+  }
+  if(!best){ const C = 22; best = {C, bw:(S.w+1)*C, bh:(S.h+1)*C, tray:packTray(C, W - 2*pad), totalW:W}; }
+  const {C, bw, bh, tray} = best;
+  let bx, by, tx, ty;
+  if(landscape){
+    const total = bw + gap + tray.w;
+    bx = (W - total) / 2; by = (H - bh) / 2;
+    tx = bx + bw + gap; ty = (H - tray.h) / 2;
+  } else {
+    const total = bh + gap + tray.h;
+    by = Math.max(pad, (H - total) / 2); bx = (W - bw) / 2;
+    ty = by + bh + gap; tx = (W - tray.w) / 2;
+  }
+  G = {C, bx, by, slots: tray.slots.map(s => ({x:s.x + tx, y:s.y + ty, size:s.size}))};
+  drawBoard();
+  els.forEach((el, i) => { drawPiece(i); placeEl(i, false); });
+}
+
+/* ---------- drawing ---------- */
+const NS = 'http://www.w3.org/2000/svg';
+function edgesPath(cells, C){
+  const set = new Set(cells.map(c => c.join(',')));
+  let outer = '', inner = '';
+  for(const [x,y] of cells){
+    const X = x*C, Y = y*C;
+    const sides = [[0,-1, X,Y, X+C,Y],[1,0, X+C,Y, X+C,Y+C],[0,1, X,Y+C, X+C,Y+C],[-1,0, X,Y, X,Y+C]];
+    for(const [dx,dy,a,b,c,d] of sides){
+      const seg = `M${a} ${b}L${c} ${d}`;
+      if(set.has((x+dx)+','+(y+dy))){ if(dx > 0 || dy > 0) inner += seg; }
+      else outer += seg;
+    }
+  }
+  return {outer, inner};
+}
+function drawBoard(){
+  const {C} = G, w = (S.w + 1) * C, h = (S.h + 1) * C;
+  boardEl.style.left = G.bx + 'px'; boardEl.style.top = G.by + 'px';
+  boardSvg.setAttribute('width', w); boardSvg.setAttribute('height', h);
+  const cells = S.target.map(([x,y]) => [x + .5, y + .5]);
+  const {outer, inner} = edgesPath(S.target, C);
+  boardSvg.innerHTML =
+    `<rect x="0" y="0" width="${w}" height="${h}" rx="${C*.3}" fill="#fbfaf6"/>` +
+    `<g transform="translate(${C/2},${C/2})">` +
+    S.target.map(([x,y]) => `<rect x="${x*C}" y="${y*C}" width="${C}" height="${C}" fill="#dbe3f1"/>`).join('') +
+    `<path d="${inner}" stroke="#bcc8de" stroke-width="1.5" fill="none"/>` +
+    `<path d="${outer}" stroke="#102445" stroke-width="3" stroke-linecap="round" fill="none"/>` +
+    `<g id="ghost"></g></g>`;
+}
+function drawGhost(i, pos){
+  const g = document.getElementById('ghost'); if(!g) return;
+  if(!pos){ g.innerHTML = ''; return; }
+  const C = G.C, col = COLORS[S.pieces[i].color][0];
+  g.innerHTML = absCells(S.pieces[i], pos).map(([x,y]) =>
+    `<rect x="${x*C}" y="${y*C}" width="${C}" height="${C}" fill="${col}" fill-opacity=".45"/>`).join('');
+}
+function drawPiece(i){
+  const p = S.pieces[i], C = G.C, [w,h] = dims(p.cells), [fill, dark] = COLORS[p.color];
+  const {outer, inner} = edgesPath(p.cells, C);
+  els[i].innerHTML =
+    `<svg width="${w*C}" height="${h*C}">` +
+    p.cells.map(([x,y]) => `<rect class="cell" data-cx="${x}" data-cy="${y}" x="${x*C}" y="${y*C}" width="${C}" height="${C}" fill="${fill}"/>`).join('') +
+    p.cells.map(([x,y]) => `<rect x="${x*C+3}" y="${y*C+3}" width="${C-6}" height="${C*.18}" rx="${C*.06}" fill="#fff" fill-opacity=".22" pointer-events="none"/>`).join('') +
+    `<path d="${inner}" stroke="${dark}" stroke-opacity=".35" stroke-width="1.5" fill="none" pointer-events="none"/>` +
+    `<path class="outline" d="${outer}" stroke="${dark}" stroke-width="3" stroke-linecap="round" fill="none" pointer-events="none"/>` +
+    `</svg>`;
+  els[i].classList.toggle('selected', i === selected);
+}
+function homeXY(i){
+  const p = S.pieces[i], C = G.C;
+  if(p.pos) return [G.bx + (p.pos.x + .5) * C, G.by + (p.pos.y + .5) * C];
+  const s = G.slots[i], [w,h] = dims(p.cells);
+  return [s.x + (s.size - w*C) / 2, s.y + (s.size - h*C) / 2];
+}
+function placeEl(i, animate){
+  const el = els[i];
+  if(!animate) el.style.transition = 'none';
+  const [x,y] = homeXY(i); el.style.left = x + 'px'; el.style.top = y + 'px';
+  if(!animate){ void el.offsetWidth; el.style.transition = ''; }
+}
+
+function renderLevels(){
+  const box = $('levels'); box.innerHTML = '';
+  LEVELS.forEach((L, i) => {
+    const b = document.createElement('button');
+    b.innerHTML = L.name + '<small>' + L.label + '</small>';
+    b.setAttribute('aria-pressed', String(S.level === i));
+    b.onclick = () => { if(S.level !== i) askNew(i); };
+    box.appendChild(b);
+  });
+}
+function render(){
+  renderLevels();
+  els.forEach(el => el.remove()); els = [];
+  S.pieces.forEach((p, i) => {
+    const el = document.createElement('div'); el.className = 'piece'; el.dataset.i = i;
+    el.style.zIndex = ++zTop; stage.appendChild(el); els.push(el);
+  });
+  const flipOn = LEVELS[S.level].flip;
+  $('flipBtn').hidden = !flipOn;
+  $('help').innerHTML = 'Dielikmi vyplňte celú svetlú plochu. Potiahnutím dielik presuniete, ťuknutím ho otočíte.' +
+    (flipOn ? ' Niektoré dieliky treba aj <b>prevrátiť</b>.' : '');
+  updateTools(); layout();
+}
+function updateTools(){
+  const off = selected < 0 || S.done;
+  $('rotBtn').disabled = off; $('flipBtn').disabled = off;
+  $('hintBtn').disabled = S.done;
+}
+function select(i){
+  if(selected >= 0 && els[selected]) els[selected].classList.remove('selected');
+  selected = i;
+  if(i >= 0){ els[i].classList.add('selected'); els[i].style.zIndex = ++zTop; }
+  updateTools();
+}
+
+/* ---------- turning ---------- */
+function transform(i, fn, pivot){
+  const p = S.pieces[i];
+  const old = p.cells, [ow, oh] = dims(old);
+  const nc = fn(old), [nw, nh] = dims(nc);
+  p.cells = nc;
+  if(p.pos){
+    // keep the touched cell (or the centre) where it was
+    let pos;
+    if(pivot){
+      const k = old.findIndex(c => c[0] === pivot[0] && c[1] === pivot[1]);
+      const raw = fn === rot ? old.map(([x,y]) => [-y, x]) : old.map(([x,y]) => [-x, y]);
+      const mx = Math.min(...raw.map(c => c[0])), my = Math.min(...raw.map(c => c[1]));
+      const moved = [raw[k][0] - mx, raw[k][1] - my];
+      pos = {x: p.pos.x + pivot[0] - moved[0], y: p.pos.y + pivot[1] - moved[1]};
+    } else {
+      pos = {x: p.pos.x + Math.round((ow - nw) / 2), y: p.pos.y + Math.round((oh - nh) / 2)};
+    }
+    p.pos = fits(i, nc, pos) ? pos : null;
+  }
+  drawPiece(i); placeEl(i, true); save();
+}
+
+/* ---------- dragging ---------- */
+function stageXY(e){ const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+stage.addEventListener('pointerdown', e => {
+  if(S.done) return;
+  const cell = e.target.closest && e.target.closest('rect.cell'); if(!cell) return;
+  const el = cell.closest('.piece'), i = +el.dataset.i;
+  e.preventDefault();
+  try{ stage.setPointerCapture(e.pointerId); }catch(_){}
+  const [px, py] = stageXY(e);
+  drag = {i, id:e.pointerId, sx:px, sy:py, ox:px - parseFloat(el.style.left), oy:py - parseFloat(el.style.top),
+          moved:false, cell:[+cell.dataset.cx, +cell.dataset.cy], target:null};
+  select(i);
+});
+stage.addEventListener('pointermove', e => {
+  if(!drag || e.pointerId !== drag.id) return;
+  const [px, py] = stageXY(e), el = els[drag.i];
+  if(!drag.moved && Math.hypot(px - drag.sx, py - drag.sy) < 10) return;
+  if(!drag.moved){ drag.moved = true; el.classList.add('dragging'); }
+  const x = px - drag.ox, y = py - drag.oy;
+  el.style.left = x + 'px'; el.style.top = y + 'px';
+  const C = G.C, gx = Math.round((x - G.bx) / C - .5), gy = Math.round((y - G.by) / C - .5);
+  const p = S.pieces[drag.i];
+  let found = null;
+  for(const [dx,dy] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]){
+    const pos = {x:gx+dx, y:gy+dy};
+    if(fits(drag.i, p.cells, pos)){
+      const ex = G.bx + (pos.x + .5) * C, ey = G.by + (pos.y + .5) * C;
+      if(Math.hypot(ex - x, ey - y) < C * .75){ found = pos; break; }
+    }
+  }
+  drag.target = found; drawGhost(drag.i, found);
+});
+function endDrag(e, cancel){
+  if(!drag || e.pointerId !== drag.id) return;
+  const d = drag; drag = null;
+  const el = els[d.i], p = S.pieces[d.i];
+  el.classList.remove('dragging'); drawGhost(null, null);
+  if(!d.moved){ if(!cancel) transform(d.i, rot, d.cell); return; }
+  p.pos = (!cancel && d.target) ? d.target : null;
+  placeEl(d.i, true); save(); checkWin();
+}
+stage.addEventListener('pointerup', e => endDrag(e, false));
+stage.addEventListener('pointercancel', e => endDrag(e, true));
+
+/* ---------- win, hint, buttons ---------- */
+function checkWin(){
+  const covered = S.pieces.reduce((n, p) => n + (p.pos ? p.cells.length : 0), 0);
+  if(covered === S.target.length && !S.done){
+    S.done = true; S.solved = (S.solved || 0) + 1; select(-1); save(); updateTools();
+    $('winText').innerHTML = 'Skladačka je hotová.<br>Vyriešené skladačky: <b>' + S.solved + '</b>';
+    setTimeout(() => { $('win').hidden = false; }, 450);
+  }
+}
+$('hintBtn').onclick = () => {
+  if(S.done) return;
+  const solKey = p => p.sol.cells.map(([x,y]) => (x+p.sol.x)+','+(y+p.sol.y)).sort().join(';');
+  const curKey = p => p.pos ? absCells(p).map(c => c.join(',')).sort().join(';') : '';
+  const todo = S.pieces.map((p, i) => i).filter(i => solKey(S.pieces[i]) !== curKey(S.pieces[i]));
+  if(!todo.length) return;
+  const i = todo.find(j => !S.pieces[j].pos) ?? todo[0];
+  const p = S.pieces[i];
+  const want = new Set(solKey(p).split(';'));
+  S.pieces.forEach((q, j) => {        // move anything in the way back to the side
+    if(j !== i && q.pos && absCells(q).some(c => want.has(c.join(',')))){ q.pos = null; placeEl(j, true); }
+  });
+  p.cells = p.sol.cells; p.pos = {x:p.sol.x, y:p.sol.y};
+  select(i); drawPiece(i); placeEl(i, true); save(); checkWin();
+};
+$('rotBtn').onclick = () => { if(selected >= 0) transform(selected, rot); };
+$('flipBtn').onclick = () => { if(selected >= 0) transform(selected, flip); };
+$('newBtn').onclick = () => askNew();
+$('noBtn').onclick = () => { $('confirm').hidden = true; };
+$('againBtn').onclick = () => newGame();
+$('closeBtn').onclick = () => { $('win').hidden = true; };
+
+let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(layout, 80); });
+
+const saved = load();
+if(saved && Array.isArray(saved.pieces) && Array.isArray(saved.target) && LEVELS[saved.level]){ S = saved; render(); }
+else newGame(0);
+</script>
+</body>
+</html>

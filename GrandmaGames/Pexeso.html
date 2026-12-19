@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pexeso">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#102445">
+<link rel="apple-touch-icon" href="Pexeso-icon.png">
+<link rel="icon" href="Pexeso-icon.png">
+<title>Pexeso</title>
+<style>
+:root{--ink:#102445;--paper:#fbfaf6;--text:#1b2440;--gold:#e9c46a;--soft:#dfe6f5;--s:120px;--gap:12px}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+body{
+  background:radial-gradient(ellipse at 50% 0%,#1d3a6c 0%,#102445 55%,#0b1a33 100%) fixed;
+  color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation;
+  display:flex;flex-direction:column;height:100vh;height:100dvh;
+}
+.top{
+  display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;
+  padding:calc(10px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 4px calc(16px + env(safe-area-inset-left));
+}
+h1{font-family:Georgia,"Times New Roman",serif;font-weight:normal;font-size:30px;margin:0 auto 0 0;letter-spacing:.3px}
+.levels{display:flex;background:rgba(255,255,255,.08);border-radius:14px;padding:4px;gap:4px}
+.levels button{
+  appearance:none;-webkit-appearance:none;border:0;background:transparent;color:var(--soft);
+  font:inherit;font-size:18px;padding:6px 16px;border-radius:10px;min-height:52px;line-height:1.15;cursor:pointer
+}
+.levels button small{display:block;font-size:13px;opacity:.75}
+.levels button[aria-pressed="true"]{background:var(--paper);color:var(--ink);font-weight:600}
+.actions{display:flex;gap:10px}
+.btn{
+  appearance:none;-webkit-appearance:none;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.1);
+  color:#fff;font:inherit;font-size:19px;padding:10px 20px;border-radius:12px;min-height:52px;cursor:pointer
+}
+.btn.gold{background:var(--gold);color:#1b2440;border-color:transparent;font-weight:600}
+.btn:active,.levels button:active{transform:scale(.96)}
+.status{text-align:center;font-size:20px;color:var(--soft);padding:4px 16px 2px}
+.status b{color:#fff}
+
+main{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;
+  padding:8px calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+.table{display:grid;gap:var(--gap)}
+
+.card{
+  appearance:none;-webkit-appearance:none;border:0;background:none;padding:0;margin:0;cursor:pointer;
+  width:var(--s);height:var(--s);perspective:900px;border-radius:14%;display:block;
+}
+.inner{position:relative;display:block;width:100%;height:100%;transition:transform .45s ease;
+  transform-style:preserve-3d;-webkit-transform-style:preserve-3d}
+.card.up .inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:14%;display:flex;align-items:center;justify-content:center;
+  backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.back{
+  background-color:#24467f;
+  background-image:
+    radial-gradient(circle at 50% 50%, rgba(233,196,106,.95) 0 8%, transparent 8.5%),
+    radial-gradient(circle at 50% 50%, transparent 0 15%, rgba(233,196,106,.45) 15.5% 17%, transparent 17.5%),
+    repeating-linear-gradient(45deg, rgba(255,255,255,.07) 0 7px, transparent 7px 14px),
+    repeating-linear-gradient(-45deg, rgba(255,255,255,.07) 0 7px, transparent 7px 14px);
+  box-shadow:inset 0 0 0 calc(var(--s)*.055) #24467f, inset 0 0 0 calc(var(--s)*.07) rgba(233,196,106,.7), 0 5px 12px rgba(0,0,0,.35);
+}
+.front{background:var(--paper);transform:rotateY(180deg);box-shadow:0 5px 12px rgba(0,0,0,.35)}
+.sym{font-size:calc(var(--s)*.58);line-height:1;transition:opacity .4s}
+.card.done .front{background:#e6efe0;box-shadow:inset 0 0 0 3px #8fbf7a, 0 3px 8px rgba(0,0,0,.25)}
+.card.done .sym{opacity:.5}
+.card.done{cursor:default}
+
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(233,196,106,0)}50%{box-shadow:0 0 0 5px #e9c46a,0 0 26px 8px rgba(233,196,106,.8)}}
+.card.hint{animation:glow 1s ease-in-out 4}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.1)}100%{transform:scale(1)}}
+.card.pop{animation:pop .45s ease}
+
+.dialog{position:fixed;inset:0;background:rgba(5,12,25,.6);display:flex;align-items:center;justify-content:center;z-index:10;padding:20px}
+.dialog[hidden]{display:none}
+.box{background:var(--paper);color:var(--text);border-radius:20px;padding:26px 26px 22px;max-width:440px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.box h2{font-family:Georgia,serif;font-weight:normal;font-size:30px;margin:0 0 8px}
+.box p{font-size:20px;margin:0 0 20px;line-height:1.45}
+.box .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.box .btn{color:var(--text);background:#eef0f5;border-color:#d3d9e6}
+.box .btn.dark{background:var(--ink);color:#fff;border-color:transparent}
+
+@media (max-width:620px){
+  h1{font-size:24px}
+  .levels button{font-size:16px;padding:6px 10px}
+  .btn{font-size:17px;padding:8px 14px}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Pexeso</h1>
+  <div class="levels" id="levels" role="group" aria-label="Obťažnosť"></div>
+  <div class="actions">
+    <button class="btn" id="hintBtn">Rada</button>
+    <button class="btn gold" id="newBtn">Nová hra</button>
+  </div>
+</header>
+<div class="status">Nájdené páry: <b id="pairs"></b> &nbsp;·&nbsp; Pokusy: <b id="tries"></b></div>
+<main id="main"><div class="table" id="table"></div></main>
+
+<div class="dialog" id="confirm" hidden>
+  <div class="box">
+    <h2>Začať novú hru?</h2>
+    <p>Rozohraná hra sa stratí.</p>
+    <div class="row">
+      <button class="btn" id="noBtn">Pokračovať v hre</button>
+      <button class="btn dark" id="yesBtn">Áno, nová hra</button>
+    </div>
+  </div>
+</div>
+
+<div class="dialog" id="win" hidden>
+  <div class="box">
+    <h2>Výborne!</h2>
+    <p id="winText"></p>
+    <div class="row">
+      <button class="btn" id="closeBtn">Zavrieť</button>
+      <button class="btn dark" id="againBtn">Hrať znova</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SYMBOLS = ['🍎','🍌','🍇','🍓','🍒','🥕','🌻','🌷','🍄','🐱','🐶','🐰','🐔','🐟','🦋','🐞','🏠','⚽','☂️','🎈','⭐','🌙','🚗','🔔','🎁','🌲','🐸','🍐'];
+const LEVELS = [
+  {name:'Ľahká',   pairs:6,  cols:4, rows:3},
+  {name:'Stredná', pairs:10, cols:5, rows:4},
+  {name:'Ťažká',   pairs:15, cols:6, rows:5}
+];
+const KEY = 'pexeso-v1';
+const $ = id => document.getElementById(id);
+const rnd = n => Math.floor(Math.random() * n);
+function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];} return a; }
+
+let S = null, open = [], timer = null, cards = [];
+
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+function load(){ try{ return JSON.parse(localStorage.getItem(KEY)); }catch(e){ return null; } }
+
+function newGame(level){
+  if(level === undefined) level = S ? S.level : 0;
+  const L = LEVELS[level];
+  const syms = shuffle(SYMBOLS.slice()).slice(0, L.pairs);
+  const portrait = window.innerHeight > window.innerWidth;
+  S = {level, deck:shuffle(syms.concat(syms)), matched:Array(L.pairs*2).fill(false), tries:0,
+       cols: portrait ? L.rows : L.cols, rows: portrait ? L.cols : L.rows};
+  open = []; clearTimeout(timer);
+  $('win').hidden = true;
+  save(); render();
+}
+const isDone = () => S.matched.every(Boolean);
+function inProgress(){ return S && S.tries > 0 && !isDone(); }
+function askNew(level){
+  if(inProgress()){
+    $('confirm').hidden = false;
+    $('yesBtn').onclick = () => { $('confirm').hidden = true; newGame(level); };
+  } else newGame(level);
+}
+
+function renderLevels(){
+  const box = $('levels'); box.innerHTML = '';
+  LEVELS.forEach((L, i) => {
+    const b = document.createElement('button');
+    b.innerHTML = L.name + '<small>' + L.pairs + ' párov</small>';
+    b.setAttribute('aria-pressed', String(S.level === i));
+    b.onclick = () => { if(S.level !== i) askNew(i); };
+    box.appendChild(b);
+  });
+}
+
+function render(){
+  renderLevels();
+  const t = $('table'); t.innerHTML = ''; cards = [];
+  t.style.gridTemplateColumns = `repeat(${S.cols}, var(--s))`;
+  S.deck.forEach((sym, i) => {
+    const b = document.createElement('button');
+    b.className = 'card' + (S.matched[i] ? ' up done' : '');
+    b.setAttribute('aria-label', 'Karta ' + (i+1));
+    b.innerHTML = '<span class="inner"><span class="face back"></span><span class="face front"><span class="sym">' + sym + '</span></span></span>';
+    b.addEventListener('click', () => tap(i));
+    t.appendChild(b); cards.push(b);
+  });
+  status(); layout();
+}
+
+function status(){
+  const found = S.matched.filter(Boolean).length / 2;
+  $('pairs').textContent = found + ' z ' + S.deck.length / 2;
+  $('tries').textContent = S.tries;
+}
+
+function layout(){
+  const m = $('main');
+  const cs = getComputedStyle(m);
+  const W = m.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const H = m.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const gap = Math.max(6, Math.min(16, Math.min(W, H) * 0.018));
+  const s = Math.floor(Math.min((W - gap*(S.cols-1)) / S.cols, (H - gap*(S.rows-1)) / S.rows, 230));
+  document.documentElement.style.setProperty('--s', Math.max(40, s) + 'px');
+  document.documentElement.style.setProperty('--gap', gap + 'px');
+}
+
+function flipBack(){
+  open.forEach(j => cards[j].classList.remove('up'));
+  open = []; clearTimeout(timer); timer = null;
+}
+function clearHints(){ cards.forEach(c => c.classList.remove('hint')); }
+
+function tap(i){
+  if(S.matched[i] || open.includes(i)) return;
+  clearHints();
+  if(open.length === 2) flipBack();
+  cards[i].classList.add('up'); open.push(i);
+  if(open.length < 2) return;
+  S.tries++;
+  const [a, b] = open;
+  if(S.deck[a] === S.deck[b]){
+    S.matched[a] = S.matched[b] = true; open = [];
+    setTimeout(() => { [a, b].forEach(j => cards[j].classList.add('done', 'pop')); }, 450);
+    if(isDone()) setTimeout(showWin, 1100);
+  } else {
+    timer = setTimeout(flipBack, 1700);
+  }
+  save(); status();
+}
+
+function showWin(){
+  $('winText').innerHTML = 'Všetky páry sú nájdené.<br>Počet pokusov: <b>' + S.tries + '</b>';
+  $('win').hidden = false;
+}
+
+$('hintBtn').onclick = () => {
+  if(isDone()) return;
+  clearHints();
+  if(open.length === 2) flipBack();
+  let targets;
+  if(open.length === 1){
+    const k = open[0];
+    targets = [S.deck.findIndex((s, j) => j !== k && s === S.deck[k])];
+  } else {
+    const left = S.deck.map((s, j) => j).filter(j => !S.matched[j]);
+    const first = left[rnd(left.length)];
+    targets = left.filter(j => S.deck[j] === S.deck[first]);
+  }
+  targets.forEach(j => { void cards[j].offsetWidth; cards[j].classList.add('hint'); });
+};
+$('newBtn').onclick = () => askNew();
+$('noBtn').onclick = () => { $('confirm').hidden = true; };
+$('againBtn').onclick = () => newGame();
+$('closeBtn').onclick = () => { $('win').hidden = true; };
+
+let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(layout, 80); });
+
+const saved = load();
+if(saved && Array.isArray(saved.deck) && LEVELS[saved.level] && saved.deck.length === saved.matched.length){ S = saved; render(); }
+else newGame(0);
+</script>
+</body>
+</html>

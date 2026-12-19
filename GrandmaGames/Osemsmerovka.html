@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Osemsmerovka">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#102445">
+<link rel="apple-touch-icon" href="Osemsmerovka-icon.png">
+<link rel="icon" href="Osemsmerovka-icon.png">
+<title>Osemsmerovka</title>
+<style>
+:root{
+  --ink:#102445; --paper:#fbfaf6; --text:#1b2440; --gold:#e9c46a; --soft:#dfe6f5;
+  --cell:40px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+body{
+  background:radial-gradient(ellipse at 50% 0%,#1d3a6c 0%,#102445 55%,#0b1a33 100%) fixed;
+  color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation;
+  display:flex;flex-direction:column;
+  height:100vh;height:100dvh;
+}
+.top{
+  display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;
+  padding:calc(10px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 8px calc(16px + env(safe-area-inset-left));
+}
+h1{font-family:Georgia,"Times New Roman",serif;font-weight:normal;font-size:30px;margin:0 auto 0 0;letter-spacing:.3px}
+.levels{display:flex;background:rgba(255,255,255,.08);border-radius:14px;padding:4px;gap:4px}
+.levels button{
+  appearance:none;-webkit-appearance:none;border:0;background:transparent;color:var(--soft);
+  font:inherit;font-size:18px;padding:6px 16px;border-radius:10px;min-height:52px;line-height:1.15;cursor:pointer
+}
+.levels button small{display:block;font-size:13px;opacity:.75}
+.levels button[aria-pressed="true"]{background:var(--paper);color:var(--ink);font-weight:600}
+.actions{display:flex;gap:10px}
+.btn{
+  appearance:none;-webkit-appearance:none;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.1);
+  color:#fff;font:inherit;font-size:19px;padding:10px 20px;border-radius:12px;min-height:52px;cursor:pointer
+}
+.btn.gold{background:var(--gold);color:#1b2440;border-color:transparent;font-weight:600}
+.btn:active,.levels button:active{transform:scale(.96)}
+
+.play{flex:1;min-height:0;display:flex;gap:22px;align-items:center;justify-content:center;
+  padding:6px calc(16px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+.play.portrait{flex-direction:column;justify-content:flex-start;gap:14px}
+
+.board{position:relative;background:var(--paper);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.4);flex:none;padding:10px}
+.board svg{position:absolute;left:10px;top:10px;pointer-events:none}
+.grid{position:relative;display:grid;touch-action:none;cursor:pointer}
+.grid div{
+  width:var(--cell);height:var(--cell);display:flex;align-items:center;justify-content:center;
+  color:var(--text);font-weight:600;font-size:calc(var(--cell)*.56);line-height:1
+}
+
+.side{flex:none;display:flex;flex-direction:column;gap:10px;max-height:100%;min-height:0}
+.play.portrait .side{width:100%;flex:1}
+.info{font-size:20px;color:var(--soft);line-height:1.4}
+.info b{color:#fff}
+.words{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px;overflow:auto;align-content:flex-start;min-height:0}
+.words li{
+  font-size:20px;letter-spacing:.5px;padding:6px 12px;border-radius:10px;background:rgba(255,255,255,.1);
+  transition:opacity .3s,background .3s
+}
+.words li.found{text-decoration:line-through;text-decoration-thickness:2px;opacity:.45;background:transparent}
+.words li.hinted{background:rgba(233,196,106,.28);box-shadow:inset 0 0 0 2px var(--gold)}
+.help{font-size:17px;color:var(--soft);opacity:.85;margin:0;line-height:1.4}
+.done{background:var(--paper);color:var(--text);border-radius:16px;padding:16px 18px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.done[hidden]{display:none}
+.done h2{font-family:Georgia,serif;font-weight:normal;font-size:26px;margin:0 0 6px}
+.done p{font-size:19px;margin:0 0 12px;line-height:1.4}
+.done .secret{font-family:Georgia,serif;font-size:26px;line-height:1.3;color:var(--ink);margin:4px 0 14px}
+.done .row{display:flex;gap:10px;flex-wrap:wrap}
+.done .btn{color:var(--text);background:#eef0f5;border-color:#d3d9e6}
+.done .btn.dark{background:var(--ink);color:#fff;border-color:transparent}
+
+.dialog{position:fixed;inset:0;background:rgba(5,12,25,.6);display:flex;align-items:center;justify-content:center;z-index:10;padding:20px}
+.dialog[hidden]{display:none}
+.box{background:var(--paper);color:var(--text);border-radius:20px;padding:26px 26px 22px;max-width:440px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.box h2{font-family:Georgia,serif;font-weight:normal;font-size:28px;margin:0 0 8px}
+.box p{font-size:19px;margin:0 0 20px;line-height:1.4}
+.box .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.box .btn{color:var(--text);background:#eef0f5;border-color:#d3d9e6}
+.box .btn.dark{background:var(--ink);color:#fff;border-color:transparent}
+
+@keyframes pulse{0%,100%{opacity:.35}50%{opacity:.85}}
+.hintmark{animation:pulse 1.4s ease-in-out infinite}
+@keyframes appear{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:scale(1)}}
+.leftover{transform-box:fill-box;transform-origin:center;animation:appear .4s ease-out both}
+
+@media (max-width:620px){
+  h1{font-size:24px}
+  .levels button{font-size:16px;padding:6px 10px}
+  .btn{font-size:17px;padding:8px 14px}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Osemsmerovka</h1>
+  <div class="levels" id="levels" role="group" aria-label="Obťažnosť"></div>
+  <div class="actions">
+    <button class="btn" id="hintBtn">Rada</button>
+    <button class="btn gold" id="newBtn">Nová hra</button>
+  </div>
+</header>
+
+<main class="play" id="play">
+  <div class="board" id="board">
+    <svg id="marks"></svg>
+    <div class="grid" id="grid"></div>
+  </div>
+  <aside class="side" id="side">
+    <div class="info">Téma: <b id="theme"></b><br>Nájdené slová: <b id="count"></b></div>
+    <ul class="words" id="words"></ul>
+    <p class="help" id="help"></p>
+    <div class="done" id="done" hidden>
+      <h2>Výborne!</h2>
+      <p id="doneText">Všetky slová sú nájdené. Zvyšné písmená, čítané po riadkoch, tvoria tajničku.</p>
+      <div class="secret" id="secret" hidden></div>
+      <div class="row">
+        <button class="btn dark" id="revealBtn">Ukázať tajničku</button>
+        <button class="btn" id="againBtn">Nová osemsmerovka</button>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<div class="dialog" id="confirm" hidden>
+  <div class="box">
+    <h2>Začať novú hru?</h2>
+    <p>Rozohraná osemsmerovka sa stratí.</p>
+    <div class="row">
+      <button class="btn" id="noBtn">Pokračovať v hre</button>
+      <button class="btn dark" id="yesBtn">Áno, nová hra</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// GEN-START
+const ALL8 = [[0,1],[1,0],[1,1],[-1,1],[0,-1],[-1,0],[-1,-1],[1,-1]];
+const LEVELS = [
+  {name:'Ľahká',   note:'8 × 8',   size:8,  dirs:[[0,1],[1,0]],                t:[13,20], minW:6,  maxW:13,
+   help:'Slová idú len zľava doprava a zhora nadol.'},
+  {name:'Stredná', note:'10 × 10', size:10, dirs:[[0,1],[1,0],[1,1],[-1,1]],   t:[17,28], minW:9,  maxW:18,
+   help:'Slová idú doprava, nadol aj šikmo.'},
+  {name:'Ťažká',   note:'11 × 11', size:11, dirs:[[0,1],[1,0],[1,1],[-1,1]], t:[22,40], minW:12, maxW:24,
+   help:'Slová idú doprava, nadol aj šikmo.'}
+];
+
+const THEMES = {
+  'Záhrada': 'mrkva cibuľa cesnak paradajka uhorka petržlen kapusta hrach fazuľa reďkovka šalát tekvica kaleráb paprika zemiaky jahody maliny ríbezle egreš hrable motyka krhla lopata fúrik záhon plot semeno burina chren kôpor',
+  'Kuchyňa': 'hrniec panvica lyžica vidlička nôž tanier šálka pokrievka cesto múka cukor maslo vajce mlieko soľ korenie rúra varecha sporák misa polievka koláč buchty halušky pirohy rezeň guláš chlieb tvaroh bryndza',
+  'Zvieratá': 'krava koza ovca kôň prasa sliepka kohút kačica hus morka pes mačka zajac baran teľa žriebä kurča myš holub líška medveď vlk jeleň srnka veverička ježko sova bocian lastovička žaba',
+  'Les': 'dub buk breza smrek jedľa borovica lipa javor jaseň gaštan orech vŕba topoľ hríb mach šiška žaluď paprať čučoriedka brusnica chodník potok studnička hájnik drevo konár koreň lístie peň machuľa',
+  'Slovenské mestá': 'Bratislava Košice Prešov Žilina Nitra Trnava Martin Poprad Zvolen Trenčín Levice Komárno Piešťany Senica Brezno Lučenec Prievidza Michalovce Bardejov Ružomberok Skalica Púchov Levoča Kežmarok Rožňava Humenné Detva Myjava Šaľa Galanta',
+  'Kvety': 'ruža tulipán narcis ľalia fialka astra sedmokráska mak nevädza kosatec pivonka orgován konvalinka snežienka margaréta karafiát slnečnica levanduľa harmanček púpava georgína prvosienka zvonček mečík begónia muškát petúnia jazmín kaktus',
+  'Ovocie': 'jablko hruška slivka čerešňa višňa marhuľa broskyňa hrozno jahoda malina černica banán citrón pomaranč melón ríbezľa egreš kiwi ananás figa datľa mandarínka dula mango kokos nektárinka brusnica čučoriedka',
+  'Doma': 'stôl stolička posteľ skriňa lampa okno dvere koberec záclona vankúš perina zrkadlo hodiny polica kreslo gauč rádio telefón komoda kľúč schody kuchyňa pivnica povala komín strecha balkón garáž kúpeľňa obývačka',
+  'Počasie': 'slnko dážď sneh vietor búrka hmla mráz dúha oblak blesk hrom rosa krupobitie inovať ľad jar leto jeseň zima teplo chlad cencúľ mláka víchrica fujavica metelica horúčava dáždnik vločka mrholenie',
+  'Vianoce': 'stromček darček kapor oblátky kapustnica sviečka hviezda anjel betlehem koleda ozdoba zvonček salónky med orechy vianočka šalát perník sánky snehuliak jasličky pastier rodina ježiško pokoj radosť polnoc omša advent veniec'
+};
+
+const PROVERBS = [
+  'Bez práce nie sú koláče.','Ráno múdrejšie večera.','Kto druhému jamu kope, sám do nej padne.',
+  'Darovanému koňovi na zuby nepozeraj.','Všetko zlé je na niečo dobré.','Trpezlivosť ruže prináša.',
+  'Aký otec, taký syn.','Lepší vrabec v hrsti ako holub na streche.','Kto sa smeje naposledy, ten sa smeje najlepšie.',
+  'Kde sa dvaja bijú, tretí sa smeje.','Aká práca, taká pláca.','Sýty hladnému neverí.',
+  'Opakovanie je matka múdrosti.','Jablko nepadá ďaleko od stromu.','Tichá voda brehy myje.',
+  'Kto hľadá, nájde.','Vrana k vrane sadá.','Lož má krátke nohy.','Zdravie je najväčšie bohatstvo.',
+  'Dobrá rada nad zlato.','Čo môžeš urobiť dnes, neodkladaj na zajtra.','Kto nepracuje, nech neje.',
+  'Ako sa do hory volá, tak sa z hory ozýva.','Všade dobre, doma najlepšie.','Každý začiatok je ťažký.',
+  'Koniec dobrý, všetko dobré.','Hlad je najlepší kuchár.','Dvakrát meraj, raz strihaj.',
+  'Smiech je najlepší liek.','Kto skoro ráno vstáva, tomu Pán Boh požehnáva.','Pýtaj sa a nezablúdiš.',
+  'Veselé Vianoce.','Šťastné a veselé.','Babka je najlepšia.','Kto sa bojí, nesmie do lesa.',
+  'Komu sa nelení, tomu sa zelení.','Na každom šprochu pravdy trochu.','Hovoriť striebro, mlčať zlato.',
+  'Kto chce kam, pomôžme mu tam.','Nie je všetko zlato, čo sa blyští.','Láska hory prenáša.',
+  'Kto neskoro chodí, sám sebe škodí.','Mýliť sa je ľudské.','Do tretice všetko dobré.',
+  'Starého vrabca na plevy nechytíš.','Ktorý pes breše, ten nehryzie.','Kto pomaly ide, ďaleko zájde.',
+  'Bližšia košeľa ako kabát.','Raz za uhorský rok.','Kto nič nerobí, nič nepokazí.',
+  'Čo sa v mladosti naučíš, v starobe akoby si našiel.','Dobrá vec sa podarí.','Kde je vôľa, tam je cesta.',
+  'Nikdy nie je neskoro.','Ranné vtáča ďalej doskáče.','Kto má dobrých susedov, má poklad.'
+];
+
+const up = s => s.toLocaleUpperCase('sk');
+const lettersOf = s => Array.from(up(s).replace(/[^\p{L}]/gu, ''));
+const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
+function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];} return a; }
+const revStr = s => Array.from(s).reverse().join('');
+
+function generate(levelIdx, themeName){
+  const L = LEVELS[levelIdx], N = L.size;
+  const pool = [...new Set(THEMES[themeName].split(/\s+/).map(up))]
+    .filter(w => Array.from(w).length >= 3 && Array.from(w).length <= N);
+  const byLen = new Map();
+  for(const p of PROVERBS){
+    const k = lettersOf(p).length;
+    if(k >= L.t[0] && k <= L.t[1]){ if(!byLen.has(k)) byLen.set(k, []); byLen.get(k).push(p); }
+  }
+  let fallback = null;
+  for(let attempt = 0; attempt < 600; attempt++){
+    const grid = Array.from({length:N}, () => Array(N).fill(null));
+    let empty = N * N;
+    const placed = [];
+    for(const w of shuffle(pool.slice())){
+      const wl = Array.from(w), rw = revStr(w);
+      if(placed.some(p => p.w.includes(w) || w.includes(p.w) || p.w.includes(rw) || rw.includes(p.w))) continue;
+      const cands = []; let best = 0;
+      for(const [dr,dc] of L.dirs){
+        for(let r = 0; r < N; r++) for(let c = 0; c < N; c++){
+          const er = r + dr*(wl.length-1), ec = c + dc*(wl.length-1);
+          if(er < 0 || er >= N || ec < 0 || ec >= N) continue;
+          let ok = true, ov = 0;
+          for(let i = 0; i < wl.length; i++){
+            const ch = grid[r+dr*i][c+dc*i];
+            if(ch === null) continue;
+            if(ch !== wl[i]){ ok = false; break; }
+            ov++;
+          }
+          if(ok && ov < wl.length){ cands.push({r,c,dr,dc,ov}); if(ov > best) best = ov; }
+        }
+      }
+      if(!cands.length) continue;
+      const choice = (best > 0 && Math.random() < 0.55) ? pick(cands.filter(x => x.ov === best)) : pick(cands);
+      for(let i = 0; i < wl.length; i++) grid[choice.r+choice.dr*i][choice.c+choice.dc*i] = wl[i];
+      empty -= wl.length - choice.ov;
+      placed.push({w, r:choice.r, c:choice.c, dr:choice.dr, dc:choice.dc, len:wl.length});
+      if(placed.length >= L.minW && byLen.has(empty)){
+        const proverb = pick(byLen.get(empty));
+        const letters = lettersOf(proverb);
+        let k = 0;
+        for(let r = 0; r < N; r++) for(let c = 0; c < N; c++) if(grid[r][c] === null) grid[r][c] = letters[k++];
+        return {grid, words:placed, proverb};
+      }
+      if(empty < L.t[0] || placed.length >= L.maxW) break;
+    }
+    if(!fallback && placed.length >= L.minW) fallback = {grid, words:placed};
+  }
+  // Very rare: no saying fits exactly — fill with random letters instead.
+  const ABC = 'AÁÄBCČDĎEÉFGHIÍJKLĽMNŇOÓÔPRSŠTŤUÚVYÝZŽ';
+  const f = fallback;
+  for(let r = 0; r < N; r++) for(let c = 0; c < N; c++) if(f.grid[r][c] === null) f.grid[r][c] = pick(Array.from(ABC));
+  return {grid:f.grid, words:f.words, proverb:null};
+}
+// GEN-END
+
+/* ---------- game state ---------- */
+const COLORS = ['#f4c542','#7cc6fe','#9be08a','#ff9e9e','#c9a7ff','#ffbf75','#6fe3d0','#f7a8d8'];
+const KEY = 'osemsmerovka-v1';
+let S = null;          // saved state
+let anchor = null;     // first tapped cell
+let drag = null;
+let wrongLine = null, wrongTimer = null;
+
+const $ = id => document.getElementById(id);
+const gridEl = $('grid'), svg = $('marks');
+
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+function load(){ try{ return JSON.parse(localStorage.getItem(KEY)); }catch(e){ return null; } }
+
+function newGame(level){
+  if(level === undefined) level = S ? S.level : 0;
+  const names = Object.keys(THEMES).filter(t => !S || t !== S.theme);
+  const theme = pick(names);
+  const g = generate(level, theme);
+  S = {level, theme, grid:g.grid, words:g.words, proverb:g.proverb, found:[], hint:null, revealed:false};
+  anchor = null;
+  save(); render();
+}
+
+function inProgress(){ return S && S.found.length > 0 && S.found.length < S.words.length; }
+function askNew(level){
+  if(inProgress()){
+    $('confirm').hidden = false;
+    $('yesBtn').onclick = () => { $('confirm').hidden = true; newGame(level); };
+  } else newGame(level);
+}
+$('noBtn').onclick = () => { $('confirm').hidden = true; };
+
+function renderLevels(){
+  const box = $('levels'); box.innerHTML = '';
+  LEVELS.forEach((L, i) => {
+    const b = document.createElement('button');
+    b.innerHTML = L.name + '<small>' + L.note + '</small>';
+    b.setAttribute('aria-pressed', String(S.level === i));
+    b.onclick = () => { if(S.level !== i) askNew(i); };
+    box.appendChild(b);
+  });
+}
+
+function render(){
+  renderLevels();
+  const N = S.grid.length;
+  gridEl.style.gridTemplateColumns = `repeat(${N}, var(--cell))`;
+  gridEl.innerHTML = '';
+  for(let r = 0; r < N; r++) for(let c = 0; c < N; c++){
+    const d = document.createElement('div'); d.textContent = S.grid[r][c]; gridEl.appendChild(d);
+  }
+  svg.setAttribute('viewBox', `0 0 ${N} ${N}`);
+  $('theme').textContent = S.theme;
+  $('help').textContent = 'Ťuknite na prvé a potom na posledné písmeno slova, alebo slovo prejdite prstom. ' + LEVELS[S.level].help;
+  renderWords(); layout(); draw();
+}
+
+function renderWords(){
+  const ul = $('words'); ul.innerHTML = '';
+  const order = S.words.map((w,i) => i).sort((a,b) => S.words[a].w.localeCompare(S.words[b].w, 'sk'));
+  for(const i of order){
+    const li = document.createElement('li');
+    li.textContent = S.words[i].w;
+    if(S.found.some(f => f.i === i)) li.classList.add('found');
+    if(S.hint && S.hint.i === i) li.classList.add('hinted');
+    ul.appendChild(li);
+  }
+  $('count').textContent = S.found.length + ' z ' + S.words.length;
+  const finished = S.found.length === S.words.length;
+  $('done').hidden = !finished;
+  $('help').hidden = finished;
+  $('hintBtn').disabled = finished;
+  $('hintBtn').style.opacity = finished ? .4 : 1;
+  if(finished){
+    if(S.proverb){
+      $('doneText').textContent = 'Všetky slová sú nájdené. Zvyšné písmená, čítané po riadkoch, tvoria tajničku.';
+      $('secret').textContent = S.proverb;
+      $('secret').hidden = !S.revealed;
+      $('revealBtn').hidden = S.revealed;
+    } else {
+      $('doneText').textContent = 'Všetky slová sú nájdené.';
+      $('secret').hidden = true; $('revealBtn').hidden = true;
+    }
+  }
+}
+
+function layout(){
+  const N = S.grid.length;
+  const play = $('play');
+  const W = window.innerWidth, H = play.clientHeight;
+  const landscape = W > window.innerHeight * 1.05 && W >= 700;
+  play.classList.toggle('portrait', !landscape);
+  const padX = 32, boardPad = 20;
+  let size;
+  if(landscape){
+    const sideW = Math.max(250, Math.min(380, W * 0.3));
+    $('side').style.width = sideW + 'px';
+    size = Math.min(H - 20, W - sideW - padX - 22);
+  } else {
+    $('side').style.width = '';
+    size = Math.min(W - padX, H - 230);
+  }
+  const cell = Math.max(22, Math.floor((size - boardPad) / N));
+  document.documentElement.style.setProperty('--cell', cell + 'px');
+  svg.setAttribute('width', cell * N); svg.setAttribute('height', cell * N);
+}
+
+/* ---------- drawing ---------- */
+const NS = 'http://www.w3.org/2000/svg';
+function line(a, b, color, opacity, extraClass){
+  const l = document.createElementNS(NS, 'line');
+  l.setAttribute('x1', a[1] + .5); l.setAttribute('y1', a[0] + .5);
+  l.setAttribute('x2', b[1] + .5); l.setAttribute('y2', b[0] + .5);
+  l.setAttribute('stroke', color); l.setAttribute('stroke-width', .78);
+  l.setAttribute('stroke-linecap', 'round'); l.setAttribute('stroke-opacity', opacity);
+  if(extraClass) l.setAttribute('class', extraClass);
+  svg.appendChild(l); return l;
+}
+function circle(p, color, opacity, r, cls, delay){
+  const c = document.createElementNS(NS, 'circle');
+  c.setAttribute('cx', p[1] + .5); c.setAttribute('cy', p[0] + .5); c.setAttribute('r', r);
+  c.setAttribute('fill', color); c.setAttribute('fill-opacity', opacity);
+  if(cls) c.setAttribute('class', cls);
+  if(delay) c.style.animationDelay = delay + 's';
+  svg.appendChild(c); return c;
+}
+function wordCells(w){
+  const out = []; for(let i = 0; i < w.len; i++) out.push([w.r + w.dr*i, w.c + w.dc*i]); return out;
+}
+function draw(){
+  svg.innerHTML = '';
+  const N = S.grid.length;
+  const finished = S.found.length === S.words.length;
+  if(finished && S.proverb){
+    const used = new Set();
+    S.words.forEach(w => wordCells(w).forEach(([r,c]) => used.add(r*N + c)));
+    let k = 0;
+    for(let r = 0; r < N; r++) for(let c = 0; c < N; c++)
+      if(!used.has(r*N + c)) circle([r,c], '#e9c46a', .7, .42, 'leftover', (k++) * .06);
+  }
+  S.found.forEach(f => line(f.a, f.b, f.color, finished ? .3 : .5));
+  if(S.hint && !finished){
+    const w = S.words[S.hint.i];
+    wordCells(w).slice(0, S.hint.n).forEach(p => circle(p, '#e9a23b', .6, .45, 'hintmark'));
+  }
+  if(anchor){ circle(anchor, '#2f6fd6', .35, .44); }
+  if(drag && drag.moved) line(drag.start, drag.end, '#2f6fd6', .3);
+  if(wrongLine) line(wrongLine[0], wrongLine[1], '#e05555', .35);
+}
+
+/* ---------- input ---------- */
+function cellAt(e, clamp){
+  const N = S.grid.length, rect = gridEl.getBoundingClientRect();
+  let c = Math.floor((e.clientX - rect.left) / (rect.width / N));
+  let r = Math.floor((e.clientY - rect.top) / (rect.height / N));
+  if(!clamp && (r < 0 || c < 0 || r >= N || c >= N)) return null;
+  return [Math.min(N-1, Math.max(0, r)), Math.min(N-1, Math.max(0, c))];
+}
+function snap(a, p){
+  const N = S.grid.length;
+  const dr = p[0] - a[0], dc = p[1] - a[1];
+  if(!dr && !dc) return a;
+  const k = Math.round(Math.atan2(dr, dc) / (Math.PI/4));
+  const sr = Math.round(Math.sin(k*Math.PI/4)), sc = Math.round(Math.cos(k*Math.PI/4));
+  let len = (sr && sc) ? Math.round((Math.abs(dr) + Math.abs(dc)) / 2) : Math.max(Math.abs(dr), Math.abs(dc));
+  while(len > 0){
+    const r = a[0] + sr*len, c = a[1] + sc*len;
+    if(r >= 0 && r < N && c >= 0 && c < N) return [r, c];
+    len--;
+  }
+  return a;
+}
+const same = (a, b) => a[0] === b[0] && a[1] === b[1];
+const aligned = (a, b) => { const dr = b[0]-a[0], dc = b[1]-a[1]; return dr === 0 || dc === 0 || Math.abs(dr) === Math.abs(dc); };
+
+function trySelect(a, b){
+  const dr = Math.sign(b[0]-a[0]), dc = Math.sign(b[1]-a[1]);
+  const n = Math.max(Math.abs(b[0]-a[0]), Math.abs(b[1]-a[1])) + 1;
+  let s = '';
+  for(let i = 0; i < n; i++) s += S.grid[a[0]+dr*i][a[1]+dc*i];
+  const idx = S.words.findIndex((w, i) => !S.found.some(f => f.i === i) && (w.w === s || w.w === revStr(s)));
+  if(idx >= 0){
+    S.found.push({i:idx, a, b, color:COLORS[S.found.length % COLORS.length]});
+    if(S.hint && S.hint.i === idx) S.hint = null;
+    save(); renderWords();
+  } else {
+    wrongLine = [a, b]; clearTimeout(wrongTimer);
+    wrongTimer = setTimeout(() => { wrongLine = null; draw(); }, 700);
+  }
+}
+
+gridEl.addEventListener('pointerdown', e => {
+  const p = cellAt(e, false); if(!p) return;
+  e.preventDefault();
+  try{ gridEl.setPointerCapture(e.pointerId); }catch(_){}
+  drag = {start:p, end:p, moved:false, id:e.pointerId};
+  draw();
+});
+gridEl.addEventListener('pointermove', e => {
+  if(!drag || e.pointerId !== drag.id) return;
+  const p = snap(drag.start, cellAt(e, true));
+  if(!same(p, drag.end)){ drag.end = p; drag.moved = !same(p, drag.start); draw(); }
+});
+gridEl.addEventListener('pointerup', e => {
+  if(!drag || e.pointerId !== drag.id) return;
+  const d = drag; drag = null;
+  if(S.found.length === S.words.length){ draw(); return; }
+  if(d.moved && !same(d.start, d.end)){ anchor = null; trySelect(d.start, d.end); }
+  else {
+    const p = d.start;
+    if(!anchor) anchor = p;
+    else if(same(anchor, p)) anchor = null;
+    else if(aligned(anchor, p)){ const a = anchor; anchor = null; trySelect(a, p); }
+    else anchor = p;
+  }
+  draw();
+});
+gridEl.addEventListener('pointercancel', () => { drag = null; draw(); });
+
+$('hintBtn').onclick = () => {
+  if(S.found.length === S.words.length) return;
+  const open = S.words.map((w,i) => i).filter(i => !S.found.some(f => f.i === i));
+  if(S.hint && open.includes(S.hint.i)) S.hint.n = Math.min(S.hint.n + 1, S.words[S.hint.i].len);
+  else S.hint = {i:pick(open), n:1};
+  save(); renderWords(); draw();
+};
+$('newBtn').onclick = () => askNew();
+$('againBtn').onclick = () => newGame();
+$('revealBtn').onclick = () => { S.revealed = true; save(); renderWords(); };
+
+let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { layout(); draw(); }, 80); });
+
+/* ---------- start ---------- */
+const saved = load();
+if(saved && saved.grid && saved.words && THEMES[saved.theme] && LEVELS[saved.level]){
+  S = saved;
+  // A game saved by an earlier version may contain backwards words: replace it with a new one.
+  if(S.words.some(w => w.dc < 0 || (w.dc === 0 && w.dr < 0))) newGame(S.level); else render();
+}
+else newGame(0);
+</script>
+</body>
+</html>
